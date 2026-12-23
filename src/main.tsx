@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Plus, Trash2, RotateCcw, WandSparkles, Download, MoveLeft, MoveRight, MoveUp, MoveDown } from 'lucide-react';
 import './style.css';
+import { intersectionAreaWithRectangle, polygonArea } from './geometry';
 
 type Pt={x:number;y:number};
 type Room={id:string;name:string;points:Pt[]};
@@ -34,9 +35,11 @@ function App(){
    for(let i=Math.max(-120,i0);i<=Math.min(120,i1);i++)for(let j=Math.max(-80,j0);j<=Math.min(80,j1);j++){
      const x=oxv+i*W+j*L,y=oyv+i*W-j*L;
      for(const q of [{type:'A' as const,pts:[{x,y},{x:x+L,y},{x:x+L,y:y+W},{x,y:y+W}]},{type:'B' as const,pts:[{x,y:y+W},{x:x+W,y:y+W},{x:x+W,y:y+W+L},{x,y:y+W+L}]}]){
-       const sample=q.pts[0]; const cx=q.pts.reduce((a,p)=>a+p.x,0)/4,cy=q.pts.reduce((a,p)=>a+p.y,0)/4;
-       const visible=local.some(r=>inside({x:cx,y:cy},r.points))||local.some(r=>r.points.some(p=>p.x>=x&&p.x<=x+(q.type==='A'?L:W)&&p.y>=y&&p.y<=y+W+L));
-       if(visible){id++;out.push({id,type:q.type,pts:q.pts,cx,cy,cut:!local.some(r=>q.pts.every(p=>inside(p,r.points))),visible:true});}
+       const cx=q.pts.reduce((a,p)=>a+p.x,0)/4,cy=q.pts.reduce((a,p)=>a+p.y,0)/4;
+       const boardArea = polygonArea(q.pts);
+       const coveredArea = local.reduce((sum,r)=>sum+intersectionAreaWithRectangle(r.points,q.pts),0);
+       const visible = coveredArea > Math.max(1, boardArea * 1e-8);
+       if(visible){id++;out.push({id,type:q.type,pts:q.pts,cx,cy,cut:coveredArea < boardArea - Math.max(1, boardArea * 1e-6),visible:true});}
      }
    }
    return out;
