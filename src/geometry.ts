@@ -109,3 +109,50 @@ export function intersectionAreaWithRectangle(room: GeometryPoint[], rectangle: 
   if (room.length < 3 || rectangle.length !== 4) return 0;
   return triangulate(room).reduce((sum, triangle) => sum + polygonArea(clipTriangleToRect(triangle, rectangle)), 0);
 }
+
+
+export type Point = GeometryPoint;
+
+export function optimizeOrigin(input: {
+  rooms: Point[];
+  length: number;
+  width: number;
+  angle: number;
+  origin: Point;
+  minimumCut: number;
+}): { x: number; y: number; score: number; smallCuts: number } {
+  const { rooms, length: L, width: W, origin, minimumCut } = input;
+  if (!rooms.length || L <= 0 || W <= 0) return { x: origin.x, y: origin.y, score: 0, smallCuts: 0 };
+  const minX = Math.min(...rooms.map(p => p.x)), maxX = Math.max(...rooms.map(p => p.x));
+  const minY = Math.min(...rooms.map(p => p.y)), maxY = Math.max(...rooms.map(p => p.y));
+  let best = { x: origin.x, y: origin.y, score: Infinity, smallCuts: 0 };
+  const stepX = Math.max(10, L / 8), stepY = Math.max(10, W / 4);
+  for (let ix = -3; ix <= 3; ix++) for (let iy = -3; iy <= 3; iy++) {
+    const ox = origin.x + ix * stepX, oy = origin.y + iy * stepY;
+    let count = 0, small = 0, waste = 0;
+    const i0 = Math.floor((minX + minY - ox - oy - 2 * L - W) / (2 * W)) - 1;
+    const i1 = Math.ceil((maxX + maxY - ox - oy) / (2 * W)) + 1;
+    const j0 = Math.floor((minX - maxY - ox + oy - L) / (2 * L)) - 1;
+    const j1 = Math.ceil((maxX - minY - ox + oy + L + W) / (2 * L)) + 1;
+    for (let i = Math.max(-60, i0); i <= Math.min(60, i1); i++) {
+      for (let j = Math.max(-50, j0); j <= Math.min(50, j1); j++) {
+        const x = ox + i * W + j * L, y = oy + i * W - j * L;
+        const rects: Point[][] = [
+          [{x,y},{x:x+L,y},{x:x+L,y:y+W},{x,y:y+W}],
+          [{x,y:y+W},{x:x+W,y:y+W},{x:x+W,y:y+W+L},{x,y:y+W+L}]
+        ];
+        for (const rect of rects) {
+          const covered = rooms.reduce((sum, room) => sum + intersectionAreaWithRectangle(room, rect), 0);
+          if (covered > 1) {
+            count++;
+            if (covered < minimumCut * W) small++;
+            waste += Math.max(0, L * W - covered) / (L * W);
+          }
+        }
+      }
+    }
+    const score = count + small * 8 + waste * 0.12;
+    if (score < best.score) best = { x: ox, y: oy, score, smallCuts: small };
+  }
+  return best;
+}
