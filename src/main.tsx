@@ -24,7 +24,7 @@ function App(){
  const [editGeometry,setEditGeometry]=useState(false),[selectedWall,setSelectedWall]=useState(0),[doorWidth,setDoorWidth]=useState(800),[doorOffset,setDoorOffset]=useState(900);
  const [history,setHistory]=useState<Room[][]>([]),[message,setMessage]=useState('Изменения сохраняются в браузере');
  const svgRef=useRef<SVGSVGElement>(null);
- const room=rooms.find(r=>r.id===selected)??rooms[0];
+ const room=rooms.find(r=>r.id===selected)??rooms[0]??initial[0];
  const all=rooms.flatMap(r=>r.points), minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x)),minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));
  const center={x:(minX+maxX)/2,y:(minY+maxY)/2};
  const rad=angle*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
