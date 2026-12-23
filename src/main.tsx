@@ -46,7 +46,8 @@ function App(){
  const [L,setL]=useState(605),[W,setW]=useState(127),[angle,setAngle]=useState(45),[ox,setOx]=useState(0),[oy,setOy]=useState(0),[minCut,setMinCut]=useState(50);
  const [tab,setTab]=useState<'plan'|'boards'|'report'>('plan'),[project,setProject]=useState('Мой объект');
  const [editGeometry,setEditGeometry]=useState(false),[selectedWall,setSelectedWall]=useState(0),[doorWidth,setDoorWidth]=useState(800),[doorOffset,setDoorOffset]=useState(900);
- const [history,setHistory]=useState<Room[][]>([]),[message,setMessage]=useState('Изменения сохраняются в браузере');\n const [featureWidth,setFeatureWidth]=useState(900),[featureDepth,setFeatureDepth]=useState(220),[featureMode,setFeatureMode]=useState<'out'|'in'>('out'),[wallThickness,setWallThickness]=useState(100),[packArea,setPackArea]=useState(1.53);
+ const [history,setHistory]=useState<Room[][]>([]),[message,setMessage]=useState('Изменения сохраняются в браузере');
+ const [featureWidth,setFeatureWidth]=useState(900),[featureDepth,setFeatureDepth]=useState(220),[featureMode,setFeatureMode]=useState<'out'|'in'>('out'),[wallThickness,setWallThickness]=useState(100),[packArea,setPackArea]=useState(1.53);
  const svgRef=useRef<SVGSVGElement>(null);
  const room=rooms.find(r=>r.id===selected)??rooms[0]??initial[0];
  const all=rooms.flatMap(r=>r.points), minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x)),minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));
