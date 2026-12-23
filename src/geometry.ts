@@ -144,10 +144,16 @@ export function optimizeOrigin(input: {
           [{x,y:y+W},{x:x+W,y:y+W},{x:x+W,y:y+W+L},{x,y:y+W+L}]
         ];
         for (const rect of rects) {
-          const covered = rooms.reduce((sum, room) => sum + intersectionAreaWithRectangle(room, rect), 0);
+          const parts = rooms.map(room => intersectionMetricsWithRectangle(room, rect)).filter(m => m.area > 1);
+          const covered = parts.reduce((sum, m) => sum + m.area, 0);
           if (covered > 1) {
             count++;
-            if (covered < minimumCut * W) small++;
+            const minX = Math.min(...parts.map(m => m.minX));
+            const maxX = Math.max(...parts.map(m => m.maxX));
+            const minY = Math.min(...parts.map(m => m.minY));
+            const maxY = Math.max(...parts.map(m => m.maxY));
+            const minDimension = Math.min(maxX - minX, maxY - minY);
+            if (covered < L * W - 1 && minDimension < minimumCut) small++;
             waste += Math.max(0, L * W - covered) / (L * W);
           }
         }
