@@ -40,14 +40,16 @@ function normalizeLegacyRooms(input:Room[]):Room[]{
  const c=Math.cos(-theta),sn=Math.sin(-theta);
  return input.map(r=>({...r,points:r.points.map(p=>({x:cx+(p.x-cx)*c-(p.y-cy)*sn,y:cy+(p.x-cx)*sn+(p.y-cy)*c}))}));
 }
+function readSavedProject():Project|null{try{const raw=localStorage.getItem('floormaster-project');if(!raw)return null;const data=JSON.parse(raw) as Project;return Array.isArray(data.rooms)&&data.rooms.length?data:null}catch{return null}}
 function App(){
- const [rooms,setRooms]=useState<Room[]>(()=>{try{const x=localStorage.getItem('floormaster-project');if(!x)return initial;const data=JSON.parse(x);return normalizeLegacyRooms(data.rooms??initial)}catch{return initial}});
+ const [savedProject] = useState<Project|null>(()=>readSavedProject());
+ const [rooms,setRooms]=useState<Room[]>(()=>normalizeLegacyRooms(savedProject?.rooms??initial));
  const [selected,setSelected]=useState(rooms[0]?.id??'hall');
- const [L,setL]=useState(605),[W,setW]=useState(127),[angle,setAngle]=useState(45),[ox,setOx]=useState(0),[oy,setOy]=useState(0),[minCut,setMinCut]=useState(50);
- const [tab,setTab]=useState<'plan'|'boards'|'report'>('plan'),[project,setProject]=useState('Мой объект');
+ const [L,setL]=useState(savedProject?.plank?.length??605),[W,setW]=useState(savedProject?.plank?.width??127),[angle,setAngle]=useState(savedProject?.direction??45),[ox,setOx]=useState(savedProject?.origin?.x??0),[oy,setOy]=useState(savedProject?.origin?.y??0),[minCut,setMinCut]=useState(savedProject?.minimumCut??50);
+ const [tab,setTab]=useState<'plan'|'boards'|'report'>('plan'),[project,setProject]=useState(savedProject?.project??'Мой объект');
  const [editGeometry,setEditGeometry]=useState(false),[selectedWall,setSelectedWall]=useState(0),[doorWidth,setDoorWidth]=useState(800),[doorOffset,setDoorOffset]=useState(900);
  const [history,setHistory]=useState<Room[][]>([]),[message,setMessage]=useState('Изменения сохраняются в браузере');
- const [featureWidth,setFeatureWidth]=useState(900),[featureDepth,setFeatureDepth]=useState(220),[featureMode,setFeatureMode]=useState<'out'|'in'>('out'),[wallThickness,setWallThickness]=useState(100),[packArea,setPackArea]=useState(1.53);
+ const [featureWidth,setFeatureWidth]=useState(900),[featureDepth,setFeatureDepth]=useState(220),[featureMode,setFeatureMode]=useState<'out'|'in'>('out'),[wallThickness,setWallThickness]=useState(savedProject?.wallThickness??100),[packArea,setPackArea]=useState(savedProject?.packArea??1.53);
  const svgRef=useRef<SVGSVGElement>(null);
  const room=rooms.find(r=>r.id===selected)??rooms[0]??initial[0];
  const all=rooms.flatMap(r=>r.points), minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x)),minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));
@@ -108,7 +110,7 @@ function App(){
 
  function move(dx:number,dy:number){setOx(v=>v+dx);setOy(v=>v+dy)}
  function optimize(){const best=optimizeOrigin({rooms:local.map(r=>r.points),length:L,width:W,angle:0,origin:{x:ox,y:oy},minimumCut:minCut});setOx(best.x);setOy(best.y);setMessage(`Оптимизация: оценка ${best.score.toFixed(1)}, малых подрезок ${best.smallCuts}`)}
- function exportProject(){const data:Project={version:'1.1.0',project,rooms,plank:{length:L,width:W},direction:angle,origin:{x:ox,y:oy},minimumCut:minCut};download('FloorMaster-project.json',JSON.stringify(data,null,2),'application/json')}
+ function exportProject(){const data:Project={version:'1.2.0',project,rooms,plank:{length:L,width:W},direction:angle,origin:{x:ox,y:oy},minimumCut:minCut,packArea,wallThickness};download('FloorMaster-project.json',JSON.stringify(data,null,2),'application/json')}
  function exportCSV(){const rows=[['№','Тип','Центр X, мм','Центр Y, мм','Площадь детали, мм²','Минимальный габарит, мм','Подрезка','Малая подрезка'],...boards.map(b=>[b.id,b.type,b.cx.toFixed(1),b.cy.toFixed(1),b.area.toFixed(0),b.minDimension.toFixed(1),b.cut?'Да':'Нет',b.smallCut?'Да':'Нет'])];download('FloorMaster-cut-list.csv',rows.map(r=>r.join(';')).join('\n'),'text/csv;charset=utf-8')}
  function exportSVG(){if(!svgRef.current)return;const blob=new Blob([new XMLSerializer().serializeToString(svgRef.current)],{type:'image/svg+xml'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='FloorMaster-plan.svg';a.click();URL.revokeObjectURL(url)}
  function exportDXF(){const lines=['0','SECTION','2','ENTITIES'];for(const r of rooms){lines.push('0','LWPOLYLINE','8','ROOMS','90',String(r.points.length),'70','1');for(const p of r.points)lines.push('10',p.x.toFixed(3),'20',p.y.toFixed(3));}for(const b of boards){lines.push('0','LWPOLYLINE','8',b.type==='A'?'BOARD_A':'BOARD_B','90','4','70','1');for(const p of b.pts)lines.push('10',p.x.toFixed(3),'20',p.y.toFixed(3));}lines.push('0','ENDSEC','0','EOF');download('FloorMaster-layout.dxf',lines.join('\n'),'application/dxf');}
