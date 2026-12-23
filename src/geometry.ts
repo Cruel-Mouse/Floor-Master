@@ -158,3 +158,25 @@ export function optimizeOrigin(input: {
   }
   return best;
 }
+
+
+export type IntersectionMetrics = { area: number; minX: number; maxX: number; minY: number; maxY: number };
+
+/** Intersection area and axis-aligned bounds in the board's rotated coordinate system. */
+export function intersectionMetricsWithRectangle(room: GeometryPoint[], rectangle: GeometryPoint[]): IntersectionMetrics {
+  const triangles = triangulate(room);
+  let area = 0, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const triangle of triangles) {
+    const clipped = clipTriangleToRect(triangle, rectangle);
+    if (clipped.length < 3) continue;
+    const a = polygonArea(clipped);
+    if (a <= EPS) continue;
+    area += a;
+    for (const p of clipped) {
+      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+    }
+  }
+  if (!Number.isFinite(minX)) return { area: 0, minX: 0, maxX: 0, minY: 0, maxY: 0 };
+  return { area, minX, maxX, minY, maxY };
+}
