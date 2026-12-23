@@ -114,7 +114,7 @@ export function intersectionAreaWithRectangle(room: GeometryPoint[], rectangle: 
 export type Point = GeometryPoint;
 
 export function optimizeOrigin(input: {
-  rooms: Point[];
+  rooms: Point[][];
   length: number;
   width: number;
   angle: number;
@@ -123,8 +123,10 @@ export function optimizeOrigin(input: {
 }): { x: number; y: number; score: number; smallCuts: number } {
   const { rooms, length: L, width: W, origin, minimumCut } = input;
   if (!rooms.length || L <= 0 || W <= 0) return { x: origin.x, y: origin.y, score: 0, smallCuts: 0 };
-  const minX = Math.min(...rooms.map(p => p.x)), maxX = Math.max(...rooms.map(p => p.x));
-  const minY = Math.min(...rooms.map(p => p.y)), maxY = Math.max(...rooms.map(p => p.y));
+  const allPoints = rooms.flat();
+  if (!allPoints.length) return { x: origin.x, y: origin.y, score: 0, smallCuts: 0 };
+  const minX = Math.min(...allPoints.map(p => p.x)), maxX = Math.max(...allPoints.map(p => p.x));
+  const minY = Math.min(...allPoints.map(p => p.y)), maxY = Math.max(...allPoints.map(p => p.y));
   let best = { x: origin.x, y: origin.y, score: Infinity, smallCuts: 0 };
   const stepX = Math.max(10, L / 8), stepY = Math.max(10, W / 4);
   for (let ix = -3; ix <= 3; ix++) for (let iy = -3; iy <= 3; iy++) {
