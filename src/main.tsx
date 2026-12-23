@@ -50,7 +50,8 @@ function App(){
  const [rooms,setRooms]=useState<Room[]>(()=>normalizeLegacyRooms(savedProject?.rooms??initial));
  const [selected,setSelected]=useState(rooms[0]?.id??'hall');
  const [L,setL]=useState(savedProject?.plank?.length??605),[W,setW]=useState(savedProject?.plank?.width??127),[angle,setAngle]=useState(savedProject?.direction??45),[ox,setOx]=useState(savedProject?.origin?.x??0),[oy,setOy]=useState(savedProject?.origin?.y??0),[minCut,setMinCut]=useState(savedProject?.minimumCut??50);
- const [tab,setTab]=useState<'plan'|'boards'|'report'>('plan'),[project,setProject]=useState(savedProject?.project??'Мой объект');\n const [editingRoomName,setEditingRoomName]=useState<string|null>(null);
+ const [tab,setTab]=useState<'plan'|'boards'|'report'>('plan'),[project,setProject]=useState(savedProject?.project??'Мой объект');
+ const [editingRoomName,setEditingRoomName]=useState<string|null>(null);
  const [editGeometry,setEditGeometry]=useState(false),[featureEditorOpen,setFeatureEditorOpen]=useState(false),[selectedWall,setSelectedWall]=useState(0),[doorWidth,setDoorWidth]=useState(800),[doorOffset,setDoorOffset]=useState(900);
  const [doorPlacement,setDoorPlacement]=useState(false),[hoveredWall,setHoveredWall]=useState<{roomId:string;wall:number}|null>(null),[doorDialog,setDoorDialog]=useState<{roomId:string;wall:number}|null>(null);
  const [history,setHistory]=useState<EditorSnapshot[]>([]),[redoHistory,setRedoHistory]=useState<EditorSnapshot[]>([]),[message,setMessage]=useState('Изменения сохраняются в браузере');
