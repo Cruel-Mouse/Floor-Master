@@ -16,8 +16,32 @@ const initial:Room[]=[
 const area=(p:Pt[])=>polygonArea(p);
 const inside=(p:Pt,q:Pt[])=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if(((a.y>p.y)!==(b.y>p.y))&&(p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x))c=!c;}return c};
 const uid=()=>Math.random().toString(36).slice(2,10);
+
+// Earlier web builds accidentally persisted the 45° display transform into room
+// coordinates. Detect a common rotated orthogonal plan and migrate it once.
+function normalizeLegacyRooms(input:Room[]):Room[]{
+ if(!Array.isArray(input)||!input.length)return initial;
+ const edges:{angle:number;length:number}[]=[];
+ for(const r of input)for(let i=0;i<r.points.length;i++){
+  const a=r.points[i],b=r.points[(i+1)%r.points.length],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  if(len>1)edges.push({angle:Math.atan2(dy,dx),length:len});
+ }
+ if(!edges.length)return input;
+ let vx=0,vy=0,total=0;
+ for(const e of edges){vx+=e.length*Math.cos(4*e.angle);vy+=e.length*Math.sin(4*e.angle);total+=e.length;}
+ const theta=Math.atan2(vy,vx)/4;
+ const deviation=Math.abs(Math.atan2(Math.sin(4*theta),Math.cos(4*theta)))/4;
+ const principal=((theta%(Math.PI/2))+(Math.PI/2))%(Math.PI/2);
+ const offAxis=Math.min(principal,Math.PI/2-principal);
+ const aligned=edges.reduce((n,e)=>n+(Math.abs(Math.sin(2*(e.angle-theta)))<0.08?e.length:0),0)/total;
+ if(offAxis<8*Math.PI/180||aligned<0.72)return input;
+ const cx=input.flatMap(r=>r.points).reduce((n,p)=>n+p.x,0)/input.reduce((n,r)=>n+r.points.length,0);
+ const cy=input.flatMap(r=>r.points).reduce((n,p)=>n+p.y,0)/input.reduce((n,r)=>n+r.points.length,0);
+ const c=Math.cos(-theta),sn=Math.sin(-theta);
+ return input.map(r=>({...r,points:r.points.map(p=>({x:cx+(p.x-cx)*c-(p.y-cy)*sn,y:cy+(p.x-cx)*sn+(p.y-cy)*c}))}));
+}
 function App(){
- const [rooms,setRooms]=useState<Room[]>(()=>{try{const x=localStorage.getItem('floormaster-project');return x?JSON.parse(x).rooms:initial}catch{return initial}});
+ const [rooms,setRooms]=useState<Room[]>(()=>{try{const x=localStorage.getItem('floormaster-project');if(!x)return initial;const data=JSON.parse(x);return normalizeLegacyRooms(data.rooms??initial)}catch{return initial}});
  const [selected,setSelected]=useState(rooms[0]?.id??'hall');
  const [L,setL]=useState(605),[W,setW]=useState(127),[angle,setAngle]=useState(45),[ox,setOx]=useState(0),[oy,setOy]=useState(0),[minCut,setMinCut]=useState(50);
  const [tab,setTab]=useState<'plan'|'boards'|'report'>('plan'),[project,setProject]=useState('Мой объект');
@@ -99,7 +123,7 @@ function App(){
    <section><div className="sectiontitle">СДВИГ РИСУНКА</div><div className="movegrid"><button onClick={()=>move(0,-W/4)}><MoveUp/></button><button onClick={()=>move(-L/4,0)}><MoveLeft/></button><button onClick={()=>move(0,W/4)}><MoveDown/></button><button onClick={()=>move(L/4,0)}><MoveRight/></button></div><button className="outline full" onClick={()=>{setOx(0);setOy(0)}}><RotateCcw size={14}/> Сбросить сдвиг</button><button className="primary full" onClick={optimize}><WandSparkles size={15}/> Оптимизировать начало</button><button className="outline full" disabled={!history.length} onClick={()=>{setRooms(history[history.length-1]);setHistory(h=>h.slice(0,-1))}}><Undo2 size={14}/> Отменить геометрию</button></section>
   </aside>
   <article><div className="canvasbar"><div><b>{tab==='plan'?'План помещений':tab==='boards'?'Раскладка паркетной доски':'Ведомость материалов'}</b><small>Размеры в миллиметрах · план без поворота · рисунок укладки {angle}°</small></div><span className="legend"><i className="a"/> Доска A <i className="b"/> Доска B</span></div>
-   {tab!=='report'?<div className="canvas"><svg ref={svgRef} viewBox={`0 0 ${Math.max(500,svgW)} ${Math.max(400,svgH)}`}><defs>{rooms.map(r=><clipPath id={'clip-'+r.id} key={r.id}><polygon points={poly(r.points)}/></clipPath>)}</defs>
+   {tab!=='report'?<div className="canvas"><svg ref={svgRef} viewBox={`0 0 ${Math.max(500,svgW)} ${Math.max(400,svgH)}`}><defs>{rooms.map(r=><clipPath id={'clip-'+r.id} key={r.id} clipPathUnits="userSpaceOnUse"><polygon points={poly(r.points)}/></clipPath>)}</defs>
     {rooms.map(r=><g key={r.id}><polygon points={poly(r.points)} fill="#e9e2d4" stroke={r.id===selected?'#2c7a69':'#9a9488'} strokeWidth={r.id===selected?3:2}/></g>)}
     {tab==='boards'&&rooms.map(r=><g key={'boards'+r.id} clipPath={`url(#clip-${r.id})`}>{boards.map(board=><polygon key={board.id} points={poly(board.pts.map(unrot))} fill={board.type==='A'?'#bd986d':'#d5b78e'} stroke="#735d45" strokeWidth="1.1"/>)}</g>)}
     {rooms.flatMap(r=>r.doors.map(d=>{const line=doorLine(r,d);return line?<line key={d.id} x1={view(line[0]).x} y1={view(line[0]).y} x2={view(line[1]).x} y2={view(line[1]).y} stroke="#fbfcfc" strokeWidth="7"/>:null}))}
