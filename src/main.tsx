@@ -8,7 +8,8 @@ type Pt=Point;
 type Door={id:string;wall:number;offset:number;width:number};
 type Room={id:string;name:string;points:Pt[];doors:Door[];wallThicknesses?:number[]};
 type Board={id:number;type:'A'|'B';pts:Pt[];cx:number;cy:number;cut:boolean;area:number;smallCut:boolean;minDimension:number};
-type Project={version:string;project:string;rooms:Room[];plank:{length:number;width:number};direction:number;origin:{x:number;y:number};minimumCut:number;packArea?:number;wallThickness?:number};\ntype EditorSnapshot={rooms:Room[];selected:string;project:string;length:number;width:number;angle:number;originX:number;originY:number;minimumCut:number;packArea:number;wallThickness:number};
+type Project={version:string;project:string;rooms:Room[];plank:{length:number;width:number};direction:number;origin:{x:number;y:number};minimumCut:number;packArea?:number;wallThickness?:number};
+type EditorSnapshot={rooms:Room[];selected:string;project:string;length:number;width:number;angle:number;originX:number;originY:number;minimumCut:number;packArea:number;wallThickness:number};
 const initial:Room[]=[
  {id:'hall',name:'Прихожая',points:[{x:0,y:0},{x:4300,y:0},{x:4300,y:3883},{x:0,y:3883}],doors:[]},
  {id:'living',name:'Гостиная',points:[{x:4300,y:0},{x:7230,y:0},{x:7230,y:6006},{x:4300,y:6006}],doors:[]}
