@@ -131,7 +131,7 @@ export function optimizeOrigin(input: {
   const stepX = Math.max(10, L / 8), stepY = Math.max(10, W / 4);
   for (let ix = -3; ix <= 3; ix++) for (let iy = -3; iy <= 3; iy++) {
     const ox = origin.x + ix * stepX, oy = origin.y + iy * stepY;
-    let count = 0, small = 0, waste = 0;
+    let count = 0, cutCount = 0, small = 0, waste = 0;
     const i0 = Math.floor((minX + minY - ox - oy - 2 * L - W) / (2 * W)) - 1;
     const i1 = Math.ceil((maxX + maxY - ox - oy) / (2 * W)) + 1;
     const j0 = Math.floor((minX - maxY - ox + oy - L) / (2 * L)) - 1;
@@ -148,6 +148,7 @@ export function optimizeOrigin(input: {
           const covered = parts.reduce((sum, m) => sum + m.area, 0);
           if (covered > 1) {
             count++;
+            if (covered < L * W - 1) cutCount++;
             const minX = Math.min(...parts.map(m => m.minX));
             const maxX = Math.max(...parts.map(m => m.maxX));
             const minY = Math.min(...parts.map(m => m.minY));
@@ -159,7 +160,7 @@ export function optimizeOrigin(input: {
         }
       }
     }
-    const score = count + small * 8 + waste * 0.12;
+    const score = count + cutCount * 0.35 + small * 10 + waste * 0.3;
     if (score < best.score) best = { x: ox, y: oy, score, smallCuts: small };
   }
   return best;
