@@ -128,10 +128,10 @@ export function optimizeOrigin(input: {
   const minX = Math.min(...allPoints.map(p => p.x)), maxX = Math.max(...allPoints.map(p => p.x));
   const minY = Math.min(...allPoints.map(p => p.y)), maxY = Math.max(...allPoints.map(p => p.y));
   let best = { x: origin.x, y: origin.y, score: Infinity, smallCuts: 0 };
-  const stepX = Math.max(10, L / 8), stepY = Math.max(10, W / 4);
-  for (let ix = -3; ix <= 3; ix++) for (let iy = -3; iy <= 3; iy++) {
+  const stepX = Math.max(5, L / 10), stepY = Math.max(5, W / 5);
+  for (let ix = -4; ix <= 4; ix++) for (let iy = -4; iy <= 4; iy++) {
     const ox = origin.x + ix * stepX, oy = origin.y + iy * stepY;
-    let count = 0, cutCount = 0, small = 0, waste = 0;
+    let count = 0, cutCount = 0, small = 0, tiny = 0, waste = 0;
     const i0 = Math.floor((minX + minY - ox - oy - 2 * L - W) / (2 * W)) - 1;
     const i1 = Math.ceil((maxX + maxY - ox - oy) / (2 * W)) + 1;
     const j0 = Math.floor((minX - maxY - ox + oy - L) / (2 * L)) - 1;
@@ -155,13 +155,15 @@ export function optimizeOrigin(input: {
             const maxY = Math.max(...parts.map(m => m.maxY));
             const minDimension = Math.min(maxX - minX, maxY - minY);
             if (covered < L * W - 1 && minDimension < minimumCut) small++;
+            if (covered < L * W - 1 && covered / (L * W) < 0.15) tiny++;
             waste += Math.max(0, L * W - covered) / (L * W);
           }
         }
       }
     }
-    const score = count + cutCount * 0.35 + small * 10 + waste * 0.3;
-    if (score < best.score) best = { x: ox, y: oy, score, smallCuts: small };
+    const shiftPenalty = Math.hypot(ox - origin.x, oy - origin.y) / Math.max(L, W) * 0.015;
+    const score = count + cutCount * 0.55 + small * 12 + tiny * 8 + waste * 0.4 + shiftPenalty;
+    if (score < best.score) best = { x: ox, y: oy, score, smallCuts: small + tiny };
   }
   return best;
 }
