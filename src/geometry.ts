@@ -30,10 +30,10 @@ function pointInTriangle(p: GeometryPoint, a: GeometryPoint, b: GeometryPoint, c
   return (x >= -EPS && y >= -EPS && z >= -EPS) || (x <= EPS && y <= EPS && z <= EPS);
 }
 
-function clipToWallInset(poly: GeometryPoint[], a: GeometryPoint, b: GeometryPoint, inset: number): GeometryPoint[] {
+function clipToWallInset(poly: GeometryPoint[], a: GeometryPoint, b: GeometryPoint, inset: number, orientation: number): GeometryPoint[] {
   const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy);
   if(len<EPS||inset<=0)return poly;
-  const signed=(p:GeometryPoint)=>(dx*(p.y-a.y)-dy*(p.x-a.x))/len-inset;
+  const signed=(p:GeometryPoint)=>orientation*(dx*(p.y-a.y)-dy*(p.x-a.x))/len-inset;
   const out:GeometryPoint[]=[];
   for(let i=0;i<poly.length;i++){
     const current=poly[i],previous=poly[(i+poly.length-1)%poly.length];
@@ -50,12 +50,12 @@ function clipToWallInset(poly: GeometryPoint[], a: GeometryPoint, b: GeometryPoi
 function triangulateFloor(points: GeometryPoint[], wallThicknesses: number[] = []): GeometryPoint[][] {
   const base=triangulate(points);
   if(!wallThicknesses.some(v=>v>0))return base;
-  const result:GeometryPoint[][]=[];
+  const result:GeometryPoint[][]=[],orientation=signedArea(points)>=0?1:-1;
   for(const triangle of base){
     let clipped=triangle;
     for(let i=0;i<points.length&&clipped.length>=3;i++){
       const inset=Math.max(0,wallThicknesses[i]??0);
-      if(inset>0)clipped=clipToWallInset(clipped,points[i],points[(i+1)%points.length],inset);
+      if(inset>0)clipped=clipToWallInset(clipped,points[i],points[(i+1)%points.length],inset,orientation);
     }
     if(clipped.length>=3&&polygonArea(clipped)>EPS)result.push(clipped);
   }
