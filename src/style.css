@@ -229,3 +229,5 @@
 .shell.blueprint .canvas svg polygon.board-piece-b{fill:#164d86!important;stroke:#d9edff!important}
 .shell.blueprint .canvas svg text.board-number{fill:#fff!important;stroke:#07366d!important}
 .shell.blueprint .canvas svg polygon.board-piece-b+text{fill:#fff!important}
+
+.mode-cycle .blueprint-mode-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;font-size:13px;font-weight:800;letter-spacing:.7px;line-height:1;text-align:center;border:1.5px solid currentColor;border-radius:5px;box-sizing:border-box}
