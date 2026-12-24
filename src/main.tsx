@@ -147,7 +147,7 @@ function App(){
  const currentFingerprint=layoutFingerprint({rooms,length:L,width:W,angle,origin:{x:ox,y:oy}});
  const activeBoard=orderedBoards.find(b=>b.id===selectedBoardId)??orderedBoards[0]??null;
  useEffect(()=>{if(savedProgressFingerprint&&savedProgressFingerprint!==currentFingerprint)setProgressResetRequired(true);},[savedProgressFingerprint,currentFingerprint]);
- const roomInstallProgress=rooms.map(r=>{const pieces=orderedBoards.filter(b=>roomForBoard(b)===r.name);return {id:r.id,name:r.name,total:pieces.length,done:pieces.filter(b=>installedIds.includes(b.stableKey)).length}});
+ const roomInstallProgress=rooms.map(r=>{const target=local.find(x=>x.id===r.id);const pieces=target?orderedBoards.filter(b=>intersectionMetricsWithRectangle(target.points,b.pts).area>1):[];return {id:r.id,name:r.name,total:pieces.length,done:pieces.filter(b=>installedIds.includes(b.stableKey)).length}});
  const confirmProgressReset=()=>{setInstalledIds([]);setInstallUndo([]);setSavedProgressFingerprint(currentFingerprint);localStorage.setItem('floormaster-install-fingerprint',currentFingerprint);setProgressResetRequired(false);setMessage('Монтажные отметки сброшены для новой геометрии')};
  const installedCount=orderedBoards.reduce((n,b)=>n+(installedIds.includes(b.stableKey)?1:0),0);
  const toggleInstalled=(id:number)=>{const board=orderedBoards.find(b=>b.id===id);if(!board||progressResetRequired)return;setInstallUndo(h=>[...h.slice(-49),installedIds]);setInstalledIds(ids=>ids.includes(board.stableKey)?ids.filter(x=>x!==board.stableKey):[...ids,board.stableKey])};
