@@ -176,11 +176,10 @@ export function optimizeOrigin(input: {
           [{x,y:y+W},{x:x+W,y:y+W},{x:x+W,y:y+W+L},{x,y:y+W+L}]
         ];
         for (const rect of rects) {
-          let sourceUsed = false, sourceCovered = 0;
+          let sourceCovered = 0;
           const partMetrics = rooms.map(room => intersectionMetricsWithRectangle(room.points, rect, room.wallThicknesses)).filter(metric => metric.area > 1);
           if (!partMetrics.length) continue;
           sourceBoards++;
-          sourceUsed = true;
           sourceCovered = partMetrics.reduce((sum, metric) => sum + metric.area, 0);
           pieces += partMetrics.length;
           for (const metric of partMetrics) {
@@ -197,7 +196,7 @@ export function optimizeOrigin(input: {
     }
     const shiftPenalty = Math.hypot(ox - origin.x, oy - origin.y) / Math.max(L, W) * 0.015;
     const score = sourceBoards + cutPieces * 0.55 + small * 12 + tiny * 8 + waste * 0.4 + shiftPenalty;
-    if (score < best.score) best = { x: ox, y: oy, score, smallCuts: small + tiny, sourceBoards, pieces };
+    if (score < best.score) best = { x: ox, y: oy, score, smallCuts: small, sourceBoards, pieces };
   }
   return best;
 }
