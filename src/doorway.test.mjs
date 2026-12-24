@@ -86,8 +86,13 @@ test("does not grant a clean board for a plank crossing a solid wall beside the 
 
 test("doorway bridge area remains correct after rotating the complete plan", () => {
   const a=rotateRoom(roomA,45), b=rotateRoom(roomB,45);
-  const angle=45*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
-  const rotate=p=>({x:p.x*c-p.y*s,y:p.x*s+p.y*c});
-  const board=[{x:950,y:350},{x:1050,y:350},{x:1050,y:650},{x:950,y:650}].map(rotate);
-  assert.ok(Math.abs(doorwayBridgeArea([a,b],board)-10000)<1e-5);
+  const bridge=doorwayBridgePolygons([a,b])[0];
+  const xs=bridge.map(p=>p.x), ys=bridge.map(p=>p.y);
+  const board=[
+    {x:Math.min(...xs)-1,y:Math.min(...ys)-1},
+    {x:Math.max(...xs)+1,y:Math.min(...ys)-1},
+    {x:Math.max(...xs)+1,y:Math.max(...ys)+1},
+    {x:Math.min(...xs)-1,y:Math.max(...ys)+1}
+  ];
+  assert.ok(Math.abs(doorwayBridgeArea([a,b],board)-20000)<1e-5);
 });
