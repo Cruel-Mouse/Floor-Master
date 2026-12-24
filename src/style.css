@@ -109,3 +109,20 @@
 .shell.dark .layout-metrics small{color:#aab9b8}
 .shell.dark .layout-metrics b{color:#80c8b0}
 @media(max-width:900px){.layout-metrics{margin-left:0;width:100%;gap:5px}.layout-metrics>span{flex:1;min-width:65px}}
+
+/* FloorMaster 1.7 — precision shift, installation flow and fullscreen board picker */
+.focus-toolbar{display:flex;align-items:center;gap:14px;padding:9px 14px;background:#fff;border-bottom:1px solid #dfe6e4;min-height:58px}
+.focus-board-info{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.focus-board-info b{font-size:13px;color:#245f53}
+.focus-board-info span{font-size:11px;color:#68787b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.focus-count{font-size:11px;font-weight:700;color:#2c7968;white-space:nowrap}
+.focus-mode header,.focus-mode>.tabs,.focus-mode>footer,.focus-mode>main>aside,.focus-mode .right,.focus-mode .canvasbar{display:none!important}
+.focus-mode>main{display:block;min-height:0;height:calc(100vh - 58px);padding:8px}
+.focus-mode>main>article{height:100%;width:100%}
+.focus-mode .canvas{height:100%;min-height:0;width:100%;padding:12px;border-radius:8px}
+.focus-mode .canvas svg{max-width:100%;max-height:100%;width:auto;height:auto}
+.focus-mode .focus-toolbar{position:relative;z-index:2}
+.shell.dark .focus-toolbar{background:#1d292f;border-color:#34434a}
+.shell.dark .focus-board-info b{color:#80c8b0}
+.shell.dark .focus-board-info span{color:#aab9b8}
+@media(max-width:700px){.focus-toolbar{gap:7px;padding:7px}.focus-board-info span{white-space:normal;font-size:9px}.focus-count{font-size:9px}}
