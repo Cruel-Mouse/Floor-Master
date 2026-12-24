@@ -146,24 +146,24 @@ export function intersectionAreaWithRectangle(room: GeometryPoint[], rectangle: 
 export type Point = GeometryPoint;
 
 export function optimizeOrigin(input: {
-  rooms: Point[][];
+  rooms: { points: Point[]; wallThicknesses?: number[] }[];
   length: number;
   width: number;
   angle: number;
   origin: Point;
   minimumCut: number;
-}): { x: number; y: number; score: number; smallCuts: number } {
+}): { x: number; y: number; score: number; smallCuts: number; sourceBoards: number; pieces: number } {
   const { rooms, length: L, width: W, origin, minimumCut } = input;
-  if (!rooms.length || L <= 0 || W <= 0) return { x: origin.x, y: origin.y, score: 0, smallCuts: 0 };
-  const allPoints = rooms.flat();
-  if (!allPoints.length) return { x: origin.x, y: origin.y, score: 0, smallCuts: 0 };
+  if (!rooms.length || L <= 0 || W <= 0) return { x: origin.x, y: origin.y, score: 0, smallCuts: 0, sourceBoards: 0, pieces: 0 };
+  const allPoints = rooms.flatMap(room => room.points);
+  if (!allPoints.length) return { x: origin.x, y: origin.y, score: 0, smallCuts: 0, sourceBoards: 0, pieces: 0 };
   const minX = Math.min(...allPoints.map(p => p.x)), maxX = Math.max(...allPoints.map(p => p.x));
   const minY = Math.min(...allPoints.map(p => p.y)), maxY = Math.max(...allPoints.map(p => p.y));
-  let best = { x: origin.x, y: origin.y, score: Infinity, smallCuts: 0 };
+  let best = { x: origin.x, y: origin.y, score: Infinity, smallCuts: 0, sourceBoards: 0, pieces: 0 };
   const stepX = Math.max(5, L / 10), stepY = Math.max(5, W / 5);
   for (let ix = -4; ix <= 4; ix++) for (let iy = -4; iy <= 4; iy++) {
     const ox = origin.x + ix * stepX, oy = origin.y + iy * stepY;
-    let count = 0, cutCount = 0, small = 0, tiny = 0, waste = 0;
+    let sourceBoards = 0, cutPieces = 0, small = 0, tiny = 0, waste = 0, pieces = 0;
     const i0 = Math.floor((minX + minY - ox - oy - 2 * L - W) / (2 * W)) - 1;
     const i1 = Math.ceil((maxX + maxY - ox - oy) / (2 * W)) + 1;
     const j0 = Math.floor((minX - maxY - ox + oy - L) / (2 * L)) - 1;
@@ -176,30 +176,31 @@ export function optimizeOrigin(input: {
           [{x,y:y+W},{x:x+W,y:y+W},{x:x+W,y:y+W+L},{x,y:y+W+L}]
         ];
         for (const rect of rects) {
-          const parts = rooms.map(room => intersectionMetricsWithRectangle(room, rect)).filter(m => m.area > 1);
-          const covered = parts.reduce((sum, m) => sum + m.area, 0);
-          if (covered > 1) {
-            count++;
-            if (covered < L * W - 1) cutCount++;
-            const minX = Math.min(...parts.map(m => m.minX));
-            const maxX = Math.max(...parts.map(m => m.maxX));
-            const minY = Math.min(...parts.map(m => m.minY));
-            const maxY = Math.max(...parts.map(m => m.maxY));
-            const minDimension = Math.min(maxX - minX, maxY - minY);
-            if (covered < L * W - 1 && minDimension < minimumCut) small++;
-            if (covered < L * W - 1 && covered / (L * W) < 0.15) tiny++;
-            waste += Math.max(0, L * W - covered) / (L * W);
+          let sourceUsed = false, sourceCovered = 0;
+          const partMetrics = rooms.map(room => intersectionMetricsWithRectangle(room.points, rect, room.wallThicknesses)).filter(metric => metric.area > 1);
+          if (!partMetrics.length) continue;
+          sourceBoards++;
+          sourceUsed = true;
+          sourceCovered = partMetrics.reduce((sum, metric) => sum + metric.area, 0);
+          pieces += partMetrics.length;
+          for (const metric of partMetrics) {
+            const isCut = metric.area < L * W - 1;
+            if (isCut) cutPieces++;
+            const minDimension = Math.min(metric.maxX - metric.minX, metric.maxY - metric.minY);
+            if (isCut && minDimension < minimumCut) small++;
+            if (isCut && metric.area / (L * W) < 0.15) tiny++;
           }
+          // Waste is measured once per physical source plank, not once per room fragment.
+          waste += Math.max(0, L * W - Math.min(L * W, sourceCovered)) / (L * W);
         }
       }
     }
     const shiftPenalty = Math.hypot(ox - origin.x, oy - origin.y) / Math.max(L, W) * 0.015;
-    const score = count + cutCount * 0.55 + small * 12 + tiny * 8 + waste * 0.4 + shiftPenalty;
-    if (score < best.score) best = { x: ox, y: oy, score, smallCuts: small + tiny };
+    const score = sourceBoards + cutPieces * 0.55 + small * 12 + tiny * 8 + waste * 0.4 + shiftPenalty;
+    if (score < best.score) best = { x: ox, y: oy, score, smallCuts: small + tiny, sourceBoards, pieces };
   }
   return best;
 }
-
 
 export function roomFloorPolygons(points: GeometryPoint[], wallThicknesses: number[] = []): GeometryPoint[][] {
   return triangulateFloor(points, wallThicknesses);
