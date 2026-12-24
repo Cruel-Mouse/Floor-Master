@@ -1,0 +1,70 @@
+/**
+ * Returns floor-bridge polygons across gaps between adjacent room boundaries
+ * where a door opening is defined. Coordinates are millimetres.
+ */
+export function doorwayBridgePolygons(rooms) {
+  const EPS = 1e-6;
+  const bridges = [];
+  const keyOf = (poly) => poly.map(p => `${Math.round(p.x * 1000)},${Math.round(p.y * 1000)}`).sort().join("|");
+  const pointAt = (origin, unit, distance) => ({ x: origin.x + unit.x * distance, y: origin.y + unit.y * distance });
+
+  for (const room of rooms) {
+    for (const door of room.doors ?? []) {
+      const a = room.points[door.wall];
+      const b = room.points[(door.wall + 1) % room.points.length];
+      if (!a || !b) continue;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const length = Math.hypot(dx, dy);
+      if (length <= EPS) continue;
+      const unit = { x: dx / length, y: dy / length };
+      const start = Math.max(0, Math.min(length, door.offset));
+      const end = Math.max(start, Math.min(length, door.offset + door.width));
+      if (end - start <= EPS) continue;
+
+      for (const other of rooms) {
+        if (other.id === room.id) continue;
+        for (let edge = 0; edge < other.points.length; edge++) {
+          const c = other.points[edge], d = other.points[(edge + 1) % other.points.length];
+          const ex = d.x - c.x, ey = d.y - c.y, edgeLength = Math.hypot(ex, ey);
+          if (edgeLength <= EPS) continue;
+          const otherUnit = { x: ex / edgeLength, y: ey / edgeLength };
+          // Shared wall faces must be parallel and oppositely directed.
+          if (unit.x * otherUnit.x + unit.y * otherUnit.y > -0.999999) continue;
+          if (Math.abs(dx * (c.y - a.y) - dy * (c.x - a.x)) / length < EPS) continue;
+
+          const cProjection = (c.x - a.x) * unit.x + (c.y - a.y) * unit.y;
+          const dProjection = (d.x - a.x) * unit.x + (d.y - a.y) * unit.y;
+          const lo = Math.max(start, Math.min(cProjection, dProjection));
+          const hi = Math.min(end, Math.max(cProjection, dProjection));
+          if (hi - lo <= EPS) continue;
+
+          // If the opposite room also declares a door on this edge, require
+          // the two openings to overlap; otherwise the first room's door is authoritative.
+          const oppositeDoors = (other.doors ?? []).filter(item => item.wall === edge);
+          let intervals = [[lo, hi]];
+          if (oppositeDoors.length) {
+            intervals = oppositeDoors.map(item => {
+              const s = (c.x - a.x) * unit.x + (c.y - a.y) * unit.y;
+              const e = s + item.offset;
+              return [Math.max(lo, e), Math.min(hi, e + item.width)];
+            }).filter(([s, e]) => e - s > EPS);
+          }
+
+          for (const [s, e] of intervals) {
+            const onA0 = pointAt(a, unit, s), onA1 = pointAt(a, unit, e);
+            const onB0 = pointAt(c, unit, s - cProjection), onB1 = pointAt(c, unit, e - cProjection);
+            const polygon = [onA0, onA1, onB1, onB0];
+            const twiceArea = polygon.reduce((sum, p, i) => {
+              const q = polygon[(i + 1) % polygon.length];
+              return sum + p.x * q.y - q.x * p.y;
+            }, 0);
+            if (Math.abs(twiceArea) <= EPS) continue;
+            const key = keyOf(polygon);
+            if (!bridges.some(existing => keyOf(existing) === key)) bridges.push(polygon);
+          }
+        }
+      }
+    }
+  }
+  return bridges;
+}
