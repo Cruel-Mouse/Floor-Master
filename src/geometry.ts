@@ -156,6 +156,9 @@ export function optimizeOriginCandidates(input:{
 }):OriginCandidate[]{
  const {rooms,length:L,width:W,origin,minimumCut}=input;
  if(!rooms.length||L<=0||W<=0)return [];
+ // Cache triangulation once per room. The previous implementation repeated
+ // ear-clipping for every board in every candidate, dominating runtime.
+ const floorTriangles=rooms.map(room=>triangulateFloor(room.points,room.wallThicknesses));
  const all=rooms.flatMap(r=>r.points);if(!all.length)return [];
  const minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x));
  const minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));
@@ -172,13 +175,23 @@ export function optimizeOriginCandidates(input:{
     [{x,y:y+W},{x:x+W,y:y+W},{x:x+W,y:y+W+L},{x,y:y+W+L}]
    ];
    for(const rect of rects){
-    const metrics=rooms.map(r=>intersectionMetricsWithRectangle(r.points,rect,r.wallThicknesses)).filter(v=>v.area>1);
+    const metrics=floorTriangles.map(triangles=>{
+     let area=0,minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+     for(const triangle of triangles){
+      const clipped=clipTriangleToRect(triangle,rect);
+      if(clipped.length<3)continue;
+      const a=polygonArea(clipped);if(a<=EPS)continue;
+      area+=a;
+      for(const p of clipped){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}
+     }
+     return Number.isFinite(minX)?{area,minX,maxX,minY,maxY}:{area:0,minX:0,maxX:0,minY:0,maxY:0};
+    }).filter(v=>v.area>1);
     if(!metrics.length)continue;
     sourceBoards++;pieces+=metrics.length;
     const covered=Math.min(L*W,metrics.reduce((sum,v)=>sum+v.area,0));
     waste+=Math.max(0,L*W-covered)/(L*W);
     for(const metric of metrics){
-     const isCut=metric.area<L*W-1;if(!isCut)continue;
+     if(metric.area>=L*W-1)continue;
      cutPieces++;
      const minDimension=Math.min(metric.maxX-metric.minX,metric.maxY-metric.minY);
      if(minDimension+1e-6<minimumCut)smallCuts++;
