@@ -248,3 +248,12 @@
 .shell.dark .drawing-options{background:#1b2c34;border-color:#40545c}
 .shell.dark .drawing-options .check{color:#e4ecee}
 .shell.dark .room-dimensions line,.shell.dark .room-dimensions path{stroke:#c3d0d5}
+
+
+/* Holiday snowfall overlay */
+.snow-toggle{position:relative;overflow:visible}
+.snow-toggle.active{color:#147b9a!important;background:#e6f8ff!important;border-color:#78cde5!important;box-shadow:0 0 0 3px rgba(100,205,235,.16)}
+.snow-layer{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none}
+.snowflake{position:absolute;top:-24px;display:block;width:.55em;height:.55em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 35%,rgba(225,246,255,.92) 58%,rgba(180,220,245,.5) 100%);box-shadow:0 0 5px rgba(210,240,255,.65);animation:snow-fall linear infinite;will-change:transform}
+@keyframes snow-fall{0%{transform:translate3d(0,-3vh,0) rotate(0deg)}25%{transform:translate3d(18px,27vh,0) rotate(90deg)}50%{transform:translate3d(-14px,55vh,0) rotate(180deg)}75%{transform:translate3d(20px,82vh,0) rotate(270deg)}100%{transform:translate3d(-8px,108vh,0) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.snowflake{animation-duration:45s!important}}
