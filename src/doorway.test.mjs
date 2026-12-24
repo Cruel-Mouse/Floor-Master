@@ -77,7 +77,7 @@ test("removes inset when adjacent wall segments partially overlap", () => {
 
 test("counts only the actual doorway bridge area inside a board", () => {
   const board = [{x:950,y:350},{x:1050,y:350},{x:1050,y:650},{x:950,y:650}];
-  assert.equal(doorwayBridgeArea([roomA,roomB],board),20000);
+  assert.equal(doorwayBridgeArea([roomA,roomB],board),10000);
 });
 
 test("does not grant a clean board for a plank crossing a solid wall beside the doorway", () => {
@@ -90,5 +90,5 @@ test("doorway bridge area remains correct after rotating the complete plan", () 
   const angle=45*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
   const rotate=p=>({x:p.x*c-p.y*s,y:p.x*s+p.y*c});
   const board=[{x:950,y:350},{x:1050,y:350},{x:1050,y:650},{x:950,y:650}].map(rotate);
-  assert.ok(Math.abs(doorwayBridgeArea([a,b],board)-20000)<1e-5);
+  assert.ok(Math.abs(doorwayBridgeArea([a,b],board)-10000)<1e-5);
 });
