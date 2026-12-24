@@ -70,3 +70,35 @@ export function doorwayBridgePolygons(rooms) {
   }
   return bridges;
 }
+
+
+/**
+ * Returns per-wall floor insets with the inset removed wherever a declared
+ * doorway lies on that wall. All room geometry must use the same coordinate
+ * space (e.g. all rooms rotated by the layout transform before this call).
+ */
+export function doorWallInsets(rooms, room, tolerance = 0.5) {
+  const values = [...(room.wallThicknesses ?? Array(room.points.length).fill(0))];
+  const overlapsOnSameLine = (a, b, c, d) => {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const length = Math.hypot(dx, dy);
+    if (length <= 1e-9) return false;
+    const distance = (p) => Math.abs(dx * (p.y - a.y) - dy * (p.x - a.x)) / length;
+    if (distance(c) > tolerance || distance(d) > tolerance) return false;
+    const project = (p) => ((p.x - a.x) * dx + (p.y - a.y) * dy) / length;
+    const lo = Math.max(0, Math.min(project(c), project(d)));
+    const hi = Math.min(length, Math.max(project(c), project(d)));
+    return hi - lo > tolerance;
+  };
+
+  for (let i = 0; i < room.points.length; i++) {
+    const a = room.points[i], b = room.points[(i + 1) % room.points.length];
+    const isDoorWall = rooms.some(owner => (owner.doors ?? []).some(door => {
+      const p = owner.points[door.wall];
+      const q = owner.points[(door.wall + 1) % owner.points.length];
+      return !!p && !!q && overlapsOnSameLine(a, b, p, q);
+    }));
+    if (isDoorWall) values[i] = 0;
+  }
+  return values;
+}
