@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Plus, Trash2, RotateCcw, WandSparkles, Download, MoveLeft, MoveRight, MoveUp, MoveDown, DoorOpen, Save, Upload, Printer, FileDown, MousePointer2, Undo2, Redo2, Moon, Sun, Maximize2, Minimize2 } from 'lucide-react';
 import './style.css';
 import { stableBoardKey, layoutFingerprint, spreadsheetXml } from './production';
-import { doorwayBridgePolygons } from './doorway.js';
+import { doorwayBridgePolygons, doorWallInsets } from './doorway.js';
 import { intersectionMetricsWithRectangle, intersectionPolygonsWithRectangle, polygonArea, roomFloorPolygons, roomFloorArea, optimizeOrigin, type Point } from './geometry';
 
 type Pt=Point;
@@ -121,7 +121,7 @@ function App(){
  const rot=(p:Pt):Pt=>({x:center.x+(p.x-center.x)*c+(p.y-center.y)*s,y:center.y-(p.x-center.x)*s+(p.y-center.y)*c});
  const unrot=(p:Pt):Pt=>({x:center.x+(p.x-center.x)*c-(p.y-center.y)*s,y:center.y+(p.x-center.x)*s+(p.y-center.y)*c});
  const local=rooms.map(r=>({...r,points:r.points.map(rot)}));
- const floorInsets=(r:Room)=>{const values=[...(r.wallThicknesses??Array(r.points.length).fill(0))];for(let i=0;i<r.points.length;i++){const a=r.points[i],b=r.points[(i+1)%r.points.length];const isDoorWall=rooms.some(owner=>owner.doors.some(d=>{const p=owner.points[d.wall],q=owner.points[(d.wall+1)%owner.points.length];return !!p&&!!q&&collinearOverlap(a,b,p,q)&&Math.abs((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x))<0.5}));if(isDoorWall)values[i]=0;}return values};
+ const floorInsets=(r:Room)=>doorWallInsets(local,r);
  const b=local.flatMap(r=>r.points),lx=Math.min(...b.map(p=>p.x)),hx=Math.max(...b.map(p=>p.x)),ly=Math.min(...b.map(p=>p.y)),hy=Math.max(...b.map(p=>p.y));
  const displayPoints=rooms.flatMap(r=>r.points);
  const dx0=Math.min(...displayPoints.map(p=>p.x)),dx1=Math.max(...displayPoints.map(p=>p.x));
