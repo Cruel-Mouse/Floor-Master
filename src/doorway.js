@@ -102,3 +102,47 @@ export function doorWallInsets(rooms, room, tolerance = 0.5) {
   }
   return values;
 }
+
+
+/** Exact intersection area of a polygon and an axis-aligned rectangle. */
+export function polygonRectangleIntersectionArea(polygon, rectangle) {
+  if (!Array.isArray(polygon) || polygon.length < 3 || !Array.isArray(rectangle) || rectangle.length !== 4) return 0;
+  const xs = rectangle.map(p => p.x), ys = rectangle.map(p => p.y);
+  const bounds = { minX:Math.min(...xs), maxX:Math.max(...xs), minY:Math.min(...ys), maxY:Math.max(...ys) };
+  let clipped = polygon;
+  const clip = (points, inside, intersect) => {
+    if (!points.length) return [];
+    const output = [];
+    let previous = points[points.length - 1], previousInside = inside(previous);
+    for (const current of points) {
+      const currentInside = inside(current);
+      if (currentInside) {
+        if (!previousInside) output.push(intersect(previous, current));
+        output.push(current);
+      } else if (previousInside) output.push(intersect(previous, current));
+      previous = current;
+      previousInside = currentInside;
+    }
+    return output;
+  };
+  const vertical = x => (a,b) => ({x,y:a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x)});
+  const horizontal = y => (a,b) => ({x:a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y),y});
+  clipped = clip(clipped, p => p.x >= bounds.minX-1e-8, vertical(bounds.minX));
+  clipped = clip(clipped, p => p.x <= bounds.maxX+1e-8, vertical(bounds.maxX));
+  clipped = clip(clipped, p => p.y >= bounds.minY-1e-8, horizontal(bounds.minY));
+  clipped = clip(clipped, p => p.y <= bounds.maxY+1e-8, horizontal(bounds.maxY));
+  if (clipped.length < 3) return 0;
+  let twiceArea = 0;
+  for (let i=0;i<clipped.length;i++) {
+    const a=clipped[i], b=clipped[(i+1)%clipped.length];
+    twiceArea += a.x*b.y-b.x*a.y;
+  }
+  return Math.abs(twiceArea)/2;
+}
+
+/** Area of a board rectangle actually supported by declared doorway bridges. */
+export function doorwayBridgeArea(rooms, rectangle) {
+  return doorwayBridgePolygons(rooms).reduce(
+    (sum, polygon) => sum + polygonRectangleIntersectionArea(polygon, rectangle), 0
+  );
+}
