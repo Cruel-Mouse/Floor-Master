@@ -126,11 +126,12 @@ function App(){
   }
   return out;
  },[local,L,W,ox,oy,lx,hx,ly,hy,minCut]);
- const stats={total:boards.length,A:boards.filter(x=>x.type==='A').length,B:boards.filter(x=>x.type==='B').length,cuts:boards.filter(x=>x.cut).length,small:boards.filter(x=>x.smallCut).length,area:rooms.reduce((sum,r)=>sum+area(r.points),0)/1e6,packs:cutPlan.packs,stockBoards:cutPlan.stocks.length};
  const orderedBoards=useMemo(()=>[...boards].sort((a,b)=>{const key=(p:Board)=>{const x=p.cx-ox,y=p.cy-oy;return startDirection==='left'?[x,y]:startDirection==='right'?[-x,y]:startDirection==='top'?[y,x]:startDirection==='bottom'?[-y,x]:[Math.hypot(x,y),Math.atan2(y,x)]};const x=key(a),y=key(b);return x[0]-y[0]||x[1]-y[1]||a.id-b.id}),[boards,ox,oy,startDirection]);
  const boardNumbers=useMemo(()=>new Map(orderedBoards.map((b,i)=>[b.id,i+1])),[orderedBoards]);
  const cutPlan=useMemo(()=>buildCutPlan(orderedBoards,L,W,minCut,packArea),[orderedBoards,L,W,minCut,packArea]);
  const cutAssignmentByPiece=useMemo(()=>new Map(cutPlan.assignments.map(a=>[a.pieceId,a])),[cutPlan]);
+ const stats={total:boards.length,A:boards.filter(x=>x.type==='A').length,B:boards.filter(x=>x.type==='B').length,cuts:boards.filter(x=>x.cut).length,small:boards.filter(x=>x.smallCut).length,area:rooms.reduce((sum,r)=>sum+area(r.points),0)/1e6,packs:cutPlan.packs,stockBoards:cutPlan.stocks.length};
+
  const activeBoard=orderedBoards.find(b=>b.id===selectedBoardId)??orderedBoards[0]??null;
  const roomForBoard=(board:Board)=>{let best={name:'Общая зона',area:0};for(const r of local){const m=intersectionMetricsWithRectangle(r.points,board.pts);if(m.area>best.area)best={name:r.name,area:m.area}}return best.name};
  const potentialRemnants=boards.filter(b=>b.cut&&L*W-b.area>=Math.max(minCut*minCut,2500));
