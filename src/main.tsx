@@ -43,6 +43,7 @@ const initial:Room[]=[
 const area=(p:Pt[])=>polygonArea(p);
 const inside=(p:Pt,q:Pt[])=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if(((a.y>p.y)!==(b.y>p.y))&&(p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x))c=!c;}return c};
 const uid=()=>Math.random().toString(36).slice(2,10);
+const signedAreaDoor=(points:Pt[])=>points.reduce((sum,p,i)=>{const q=points[(i+1)%points.length];return sum+p.x*q.y-q.x*p.y},0);
 const wallLabel=(index:number)=>String.fromCharCode(65+(index%26));
 function segmentsCross(a:Pt,b:Pt,c:Pt,d:Pt):boolean{const o=(p:Pt,q:Pt,r:Pt)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);const x=o(a,b,c),y=o(a,b,d),z=o(c,d,a),w=o(c,d,b);return x*y< -1e-6&&z*w< -1e-6}
 function selfIntersectionCount(p:Pt[]):number{let n=0;for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++){if(j===i+1||(i===0&&j===p.length-1))continue;if(segmentsCross(p[i],p[(i+1)%p.length],p[j],p[(j+1)%p.length]))n++}return n}
