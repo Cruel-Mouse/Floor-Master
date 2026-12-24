@@ -276,3 +276,47 @@
 @media(max-width:1250px){.headright{gap:5px}.brand-with-name{min-width:170px}.headright .primary{padding:7px 8px;font-size:10px}.header-clock{font-size:10px}}
 @media(max-width:1050px){.header-clock{display:none}.board-parameters{grid-template-columns:repeat(8,minmax(76px,1fr))}.canvasheading{flex-wrap:wrap}.plan-navigation{margin-left:auto}}
 @media(max-width:760px){.headright{flex-wrap:wrap}.board-parameters{grid-template-columns:repeat(8,minmax(82px,1fr))}.canvasheading{align-items:center}.plan-navigation{width:auto}.plan-navigation .nav-row{flex-wrap:nowrap}}
+
+
+/* FloorMaster 001.01.18 — installation controls and compact print layout */
+.install-parameters{grid-template-columns: minmax(130px,1.15fr) minmax(115px,1fr) minmax(145px,1.2fr)!important;gap:10px!important;overflow:visible!important}
+.install-parameters label{font-size:10px!important;line-height:1.35;white-space:normal!important;gap:5px!important}
+.install-parameters select,.install-parameters input{width:100%;height:36px;min-width:0;padding:7px 9px;font-size:12px}
+.print-stock-list{display:none}
+.purchase-grid{grid-template-columns:repeat(auto-fit,minmax(115px,1fr))}
+@media(max-width:900px){.install-parameters{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:560px){.install-parameters{grid-template-columns:1fr!important}}
+@media print{
+ @page{size:A4 landscape;margin:7mm}
+ body{background:#fff!important;color:#202b31!important;font-size:8pt}
+ .shell{background:#fff!important;color:#202b31!important}
+ main{display:block!important;padding:0!important;margin:0!important}
+ .report{padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}
+ .report h3{font-size:10pt;margin:5px 0}
+ .report h4{font-size:8pt;margin:5px 0}
+ .report .metricgrid{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:5px 0}
+ .report .metricgrid>div{padding:5px;min-height:0}
+ .report .metricgrid small{font-size:6.5pt}
+ .report .metricgrid b{font-size:9pt}
+ .purchase-panel{margin:6px 0;padding:7px;break-inside:avoid}
+ .purchase-panel h3{margin:0 0 5px}
+ .purchase-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ .purchase-grid>div,.purchase-grid>label{padding:5px;min-height:0;font-size:7pt}
+ .purchase-grid small{font-size:6pt}
+ .purchase-grid b{font-size:8pt}
+ .purchase-panel>p,.report>p{font-size:6.5pt;line-height:1.25;margin:4px 0}
+ .report .tablewrap{max-height:none!important;overflow:visible!important}
+ .report table{font-size:6pt;table-layout:fixed}
+ .report th,.report td{padding:2px 3px;overflow-wrap:anywhere}
+ .report .remnant-report>h4:first-of-type+.tablewrap{display:none!important}
+ .print-stock-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;row-gap:2px;font-size:6.5pt;line-height:1.2}
+ .print-stock-list>div{break-inside:avoid;padding:1px 3px;border-bottom:.25pt solid #dfe6e3}
+ .cutmap{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px}
+ .cutmap-row{padding:4px;gap:3px;break-inside:avoid;page-break-inside:avoid}
+ .cutmap-row>b,.cutmap-row>small{font-size:6pt}
+ .cutmap-svg{max-height:70px!important}
+ .print-board-plan{break-before:page;page-break-before:always;margin:0;padding:0;border:0}
+ .print-board-plan h2{font-size:11pt}
+ .print-board-plan>p,.print-plan-note{font-size:7pt}
+ .print-board-svg{height:175mm;max-height:175mm;width:100%;object-fit:contain}
+}
