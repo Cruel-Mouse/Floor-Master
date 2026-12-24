@@ -6,7 +6,6 @@ export type DoorwayRoom = {
 };
 export function doorwayBridgePolygons(rooms: DoorwayRoom[]): DoorwayPoint[][];
 
-export declare function doorWallInsets(rooms: any[], room: any, tolerance?: number): number[];
 export function polygonRectangleIntersectionArea(
   polygon: DoorwayPoint[],
   rectangle: DoorwayPoint[]
