@@ -159,8 +159,8 @@ function App(){
    ];
    for(const [type,pts] of shapes){
     const boardArea=L*W;
-    const metrics=local.map(r=>intersectionMetricsWithRectangle(r.points,pts)).filter(m=>m.area>1);
-    const contours=local.flatMap(r=>intersectionPolygonsWithRectangle(r.points,pts));
+    const metrics=local.map(r=>intersectionMetricsWithRectangle(r.points,pts,r.wallThicknesses)).filter(m=>m.area>1);
+    const contours=local.flatMap(r=>intersectionPolygonsWithRectangle(r.points,pts,r.wallThicknesses));
     const covered=contours.reduce((sum,poly)=>sum+polygonArea(poly),0);
     if(covered>Math.max(1,boardArea*1e-8)){
      const cut=covered<boardArea-Math.max(1,boardArea*1e-6);
