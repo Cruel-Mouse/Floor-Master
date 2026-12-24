@@ -56,6 +56,11 @@ test("does not grant a clean board for a plank crossing a solid wall beside the 
   assert.equal(doorwayBridgeArea([roomA,roomB],besideDoor),0);
 });
 
+const rotateRoom = (room, degrees) => {
+  const angle=degrees*Math.PI/180, c=Math.cos(angle), s=Math.sin(angle);
+  return {...room,points:room.points.map(p=>({x:p.x*c-p.y*s,y:p.x*s+p.y*c}))};
+};
+
 test("doorway bridge area remains correct after rotating the complete plan", () => {
   const a=rotateRoom(roomA,45), b=rotateRoom(roomB,45);
   const bridge=doorwayBridgePolygons([a,b])[0];
