@@ -168,7 +168,6 @@ function App(){
      if(covered<=Math.max(1,boardArea*1e-8))continue;
      const cut=covered<boardArea-Math.max(1,boardArea*1e-6);
      const minDimension=Math.min(metrics.maxX-metrics.minX,metrics.maxY-metrics.minY);
-     const cut=covered<boardArea-Math.max(1,boardArea*1e-6);id++;out.push({id,roomId:r.id,roomName:r.name,stableKey:stableBoardKey({type,pts,roomId:r.id}),type,pts,contours,cx:pts.reduce((a,p)=>a+p.x,0)/4,cy:pts.reduce((a,p)=>a+p.y,0)/4,cut,area:covered,smallCut:cut&&minDimension<minCut,minDimension,bboxWidth:metrics.maxX-metrics.minX,bboxHeight:metrics.maxY-metrics.minY});
     }
    }
   }
