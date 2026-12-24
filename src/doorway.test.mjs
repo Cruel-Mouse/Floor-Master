@@ -69,7 +69,7 @@ test("does not remove inset for a doorway wall without an adjacent room", () => 
 
 test("removes inset when adjacent wall segments partially overlap", () => {
   const a = rotateRoom(roomA, 45);
-  const partial = rotateRoom({...roomB, points:roomB.points.map((p,i)=>i===0?{...p,y:450}:i===3?{...p,y:450}:p)}, 45);
+  const partial = rotateRoom({...roomB, points:roomB.points.map((p,i)=>i===0?{...p,y:200}:i===3?{...p,y:600}:p)}, 45);
   assert.equal(doorWallInsets([a,partial], a)[1], 0);
 });
 
