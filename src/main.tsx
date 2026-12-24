@@ -134,8 +134,6 @@ function App(){
 
  const activeBoard=orderedBoards.find(b=>b.id===selectedBoardId)??orderedBoards[0]??null;
  const roomForBoard=(board:Board)=>{let best={name:'Общая зона',area:0};for(const r of local){const m=intersectionMetricsWithRectangle(r.points,board.pts);if(m.area>best.area)best={name:r.name,area:m.area}}return best.name};
- const potentialRemnants=boards.filter(b=>b.cut&&L*W-b.area>=Math.max(minCut*minCut,2500));
- const remnantArea=potentialRemnants.reduce((n,b)=>n+Math.max(0,L*W-b.area),0)/1e6;
  const sharedWalls=useMemo(()=>{const found:{a:string;aw:number;b:string;bw:number;ta:number;tb:number}[]=[];for(let i=0;i<rooms.length;i++)for(let j=i+1;j<rooms.length;j++){const a=rooms[i],b=rooms[j];for(let ai=0;ai<a.points.length;ai++)for(let bi=0;bi<b.points.length;bi++){if(collinearOverlap(a.points[ai],a.points[(ai+1)%a.points.length],b.points[bi],b.points[(bi+1)%b.points.length]))found.push({a:a.name,aw:ai,b:b.name,bw:bi,ta:a.wallThicknesses?.[ai]??0,tb:b.wallThicknesses?.[bi]??0});}}return found;},[rooms]);
  const thicknessMismatches=sharedWalls.filter(w=>Math.abs(w.ta-w.tb)>1);
  const geometryIssues=rooms.flatMap(r=>{const n=selfIntersectionCount(r.points);return n?[r.name+': самопересечения контура — '+n]:[]});
