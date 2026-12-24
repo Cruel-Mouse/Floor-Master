@@ -44,35 +44,7 @@ test("clips a doorway to the overlapping part of the opposite room boundary", ()
 });
 
 
-import { doorWallInsets, doorwayBridgeArea } from "./doorway.js";
-
-const rotateRoom = (room, degrees) => {
-  const angle = degrees * Math.PI / 180;
-  const c = Math.cos(angle), s = Math.sin(angle);
-  return {
-    ...room,
-    points: room.points.map(p => ({x:p.x*c-p.y*s,y:p.x*s+p.y*c})),
-    wallThicknesses: [100,100,100,100]
-  };
-};
-
-test("removes doorway wall inset in a rotated coordinate space", () => {
-  const a = rotateRoom(roomA, 45);
-  const b = rotateRoom(roomB, 45);
-  assert.equal(doorWallInsets([a,b], a)[1], 0);
-});
-
-test("does not remove inset for a doorway wall without an adjacent room", () => {
-  const a = rotateRoom(roomA, 45);
-  assert.equal(doorWallInsets([a], a)[1], 100);
-});
-
-test("removes inset when adjacent wall segments partially overlap", () => {
-  const a = rotateRoom(roomA, 45);
-  const partial = rotateRoom({...roomB, points:roomB.points.map((p,i)=>i===0?{...p,y:200}:i===3?{...p,y:600}:p)}, 45);
-  assert.equal(doorWallInsets([a,partial], a)[1], 0);
-});
-
+import { doorwayBridgeArea } from "./doorway.js";
 
 test("counts only the actual doorway bridge area inside a board", () => {
   const board = [{x:950,y:350},{x:1050,y:350},{x:1050,y:650},{x:950,y:650}];
@@ -95,4 +67,26 @@ test("doorway bridge area remains correct after rotating the complete plan", () 
     {x:Math.min(...xs)-1,y:Math.max(...ys)+1}
   ];
   assert.ok(Math.abs(doorwayBridgeArea([a,b],board)-20000)<1e-5);
+});
+
+
+test("wall thickness remains closed outside the doorway while bridge reaches inner floor faces", () => {
+  const thickA={...roomA,wallThicknesses:[160,160,160,160]};
+  const thickB={...roomB,wallThicknesses:[160,160,160,160]};
+  const bridges=doorwayBridgePolygons([thickA,thickB]);
+  assert.equal(bridges.length,1);
+  const xs=bridges[0].map(p=>p.x), ys=bridges[0].map(p=>p.y);
+  assert.equal(Math.min(...xs),840);
+  assert.equal(Math.max(...xs),1260);
+  assert.equal(Math.min(...ys),400);
+  assert.equal(Math.max(...ys),600);
+});
+
+test("does not extend the bridge along the solid part of a thick shared wall", () => {
+  const thickA={...roomA,wallThicknesses:[160,160,160,160]};
+  const thickB={...roomB,wallThicknesses:[160,160,160,160]};
+  const bridge=doorwayBridgePolygons([thickA,thickB])[0];
+  const ys=bridge.map(p=>p.y);
+  assert.ok(Math.min(...ys)>=400-1e-6);
+  assert.ok(Math.max(...ys)<=600+1e-6);
 });
