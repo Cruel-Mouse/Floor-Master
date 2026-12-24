@@ -15,24 +15,54 @@ type CutRemnant={id:number;stockId:number;type:'A'|'B';x:number;y:number;width:n
 type CutStock={id:number;type:'A'|'B';width:number;height:number;pieceIds:number[]};
 type CutPlan={assignments:CutAssignment[];stocks:CutStock[];remnants:CutRemnant[];reusableArea:number;scrapArea:number;stockArea:number;usedArea:number;boardsPerPack:number;packs:number};
 function buildCutPlan(pieces:Board[],length:number,width:number,minimumCut:number,packArea:number,kerf:number,reservePercent:number,roomArea:number,boardsPerPack:number):CutPlan{
+ // Conservative guillotine cutting: every irregular offcut is packed by its
+ // axis-aligned envelope. A/B orientation is preserved; no grain rotation.
  const assignments:CutAssignment[]=[],stocks:CutStock[]=[],pool:CutRemnant[]=[];
  let nextStock=0,nextRemnant=0,usedArea=0;
- const addRemnant=(stockId:number,type:'A'|'B',x:number,y:number,w:number,h:number)=>{if(w>=minimumCut&&h>=minimumCut&&w*h>=minimumCut*minimumCut)pool.push({id:++nextRemnant,stockId,type,x,y,width:w,height:h})};
- for(let i=0;i<pieces.length;i++){
-  const p=pieces[i],pw=Math.max(1,Math.ceil(p.bboxWidth)),ph=Math.max(1,Math.ceil(p.bboxHeight));
+ const minKeep=Math.max(0,minimumCut),saw=Math.max(0,kerf);
+ const addRemnant=(stockId:number,type:'A'|'B',x:number,y:number,w:number,h:number)=>{
+  const rw=Math.floor(w*100)/100,rh=Math.floor(h*100)/100;
+  if(rw+0.001>=minKeep&&rh+0.001>=minKeep&&rw*rh>=minKeep*minKeep)pool.push({id:++nextRemnant,stockId,type,x,y,width:rw,height:rh});
+ };
+ const ordered=[...pieces].map((p,index)=>({p,sequence:index+1,pw:Math.max(1,Math.ceil(p.bboxWidth)),ph:Math.max(1,Math.ceil(p.bboxHeight))}))
+  .sort((a,b)=>b.pw*b.ph-a.pw*a.ph||Math.max(b.pw,b.ph)-Math.max(a.pw,a.ph)||a.sequence-b.sequence);
+ for(const item of ordered){
+  const {p,pw,ph,sequence}=item;
   let chosen=-1,best=Infinity;
-  for(let k=0;k<pool.length;k++){const r=pool[k];if(r.type!==p.type||r.width+0.01<pw||r.height+0.01<ph)continue;const waste=r.width*r.height-pw*ph;if(waste<best){best=waste;chosen=k}}
+  for(let k=0;k<pool.length;k++){
+   const r=pool[k];if(r.type!==p.type||r.width+0.001<pw||r.height+0.001<ph)continue;
+   const remW=r.width-pw,remH=r.height-ph;
+   const score=remW*remH + Math.min(remW,remH)*Math.max(r.width,r.height)*0.15 + Math.abs(remW-remH)*Math.min(remW,remH)*0.02;
+   if(score<best){best=score;chosen=k}
+  }
   let stockId:number,fromRemnant=false,rx=0,ry=0,rw=0,rh=0;
   if(chosen>=0){const r=pool.splice(chosen,1)[0];stockId=r.stockId;fromRemnant=true;rx=r.x;ry=r.y;rw=r.width;rh=r.height}
-  else{stockId=++nextStock;const sw=p.type==='A'?length:width,sh=p.type==='A'?width:length;stocks.push({id:stockId,type:p.type,width:sw,height:sh,pieceIds:[]});rw=sw;rh=sh}
+  else{
+   stockId=++nextStock;
+   const sw=p.type==='A'?length:width,sh=p.type==='A'?width:length;
+   stocks.push({id:stockId,type:p.type,width:sw,height:sh,pieceIds:[]});rw=sw;rh=sh;
+  }
   const stock=stocks.find(x=>x.id===stockId)!;stock.pieceIds.push(p.id);
-  assignments.push({pieceId:p.id,sequence:i+1,type:p.type,stockId,fromRemnant,width:pw,height:ph,x:rx,y:ry,room:'',trueArea:p.area,contours:p.contours});usedArea+=pw*ph;
-  addRemnant(stockId,p.type,rx+pw+kerf,ry,Math.max(0,rw-pw-kerf),ph);
-  addRemnant(stockId,p.type,rx,ry+ph+kerf,rw,Math.max(0,rh-ph-kerf));
+  assignments.push({pieceId:p.id,sequence,type:p.type,stockId,fromRemnant,width:pw,height:ph,x:rx,y:ry,room:'',trueArea:p.area,contours:p.contours});
+  usedArea+=pw*ph;
+  // Evaluate both guillotine split directions. Pick the split that preserves
+  // the greatest amount of reusable material above the configured minimum.
+  const layouts=[
+   [{x:rx+pw+saw,y:ry,w:rw-pw-saw,h:rh},{x:rx,y:ry+ph+saw,w:pw,h:rh-ph-saw}],
+   [{x:rx+pw+saw,y:ry,w:rw-pw-saw,h:ph},{x:rx,y:ry+ph+saw,w:rw,h:rh-ph-saw}]
+  ];
+  const scoreLayout=(parts:{x:number;y:number;w:number;h:number}[])=>parts.reduce((sum,v)=>sum+(v.w>=minKeep&&v.h>=minKeep?v.w*v.h:0),0);
+  const split=scoreLayout(layouts[0])>=scoreLayout(layouts[1])?layouts[0]:layouts[1];
+  for(const v of split)addRemnant(stockId,p.type,v.x,v.y,v.w,v.h);
  }
- const stockArea=stocks.reduce((n,x)=>n+x.width*x.height,0),reusableArea=pool.reduce((n,x)=>n+x.width*x.height,0);
- const safeBoardsPerPack=Math.max(1,Math.floor(boardsPerPack)),packs=Math.max(Math.ceil(stocks.length/safeBoardsPerPack),Math.ceil(roomArea*(1+reservePercent/100)/packArea));
- return {assignments,stocks,remnants:pool,reusableArea,scrapArea:Math.max(0,stockArea-usedArea-reusableArea),stockArea,usedArea,boardsPerPack:safeBoardsPerPack,packs};
+ const stockArea=stocks.reduce((n,x)=>n+x.width*x.height,0);
+ const reusableArea=pool.reduce((n,x)=>n+x.width*x.height,0);
+ const scrapArea=Math.max(0,stockArea-usedArea-reusableArea);
+ const safeBoardsPerPack=Math.max(1,Math.floor(boardsPerPack));
+ const areaPacks=Math.ceil(roomArea*(1+Math.max(0,reservePercent)/100)/Math.max(0.01,packArea));
+ const stockPacks=Math.ceil(stocks.length*(1+Math.max(0,reservePercent)/100)/safeBoardsPerPack);
+ const packs=Math.max(areaPacks,stockPacks);
+ return {assignments,stocks,remnants:pool,reusableArea,scrapArea,stockArea,usedArea,boardsPerPack:safeBoardsPerPack,packs};
 }
 type Project={version:string;project:string;rooms:Room[];plank:{length:number;width:number};direction:number;origin:{x:number;y:number};minimumCut:number;packArea?:number;wallThickness?:number;sawKerf?:number;reservePercent?:number;costPerPack?:number;boardsPerPack?:number};
 type EditorSnapshot={rooms:Room[];selected:string;project:string;length:number;width:number;angle:number;originX:number;originY:number;minimumCut:number;packArea:number;wallThickness:number};
