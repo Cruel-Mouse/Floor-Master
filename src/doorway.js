@@ -44,9 +44,11 @@ export function doorwayBridgePolygons(rooms) {
           let intervals = [[lo, hi]];
           if (oppositeDoors.length) {
             intervals = oppositeDoors.map(item => {
-              const s = (c.x - a.x) * unit.x + (c.y - a.y) * unit.y;
-              const e = s + item.offset;
-              return [Math.max(lo, e), Math.min(hi, e + item.width)];
+              const edgeStart = (c.x - a.x) * unit.x + (c.y - a.y) * unit.y;
+              // Opposite room edge runs in the reverse direction.
+              const doorEnd = edgeStart - item.offset;
+              const doorStart = doorEnd - item.width;
+              return [Math.max(lo, doorStart), Math.min(hi, doorEnd)];
             }).filter(([s, e]) => e - s > EPS);
           }
 
