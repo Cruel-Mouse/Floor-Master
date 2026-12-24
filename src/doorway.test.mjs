@@ -42,3 +42,34 @@ test("clips a doorway to the overlapping part of the opposite room boundary", ()
   assert.equal(Math.min(...ys),450);
   assert.equal(Math.max(...ys),550);
 });
+
+
+import { doorWallInsets } from "./doorway.js";
+
+const rotateRoom = (room, degrees) => {
+  const angle = degrees * Math.PI / 180;
+  const c = Math.cos(angle), s = Math.sin(angle);
+  return {
+    ...room,
+    points: room.points.map(p => ({x:p.x*c-p.y*s,y:p.x*s+p.y*c})),
+    wallThicknesses: [100,100,100,100]
+  };
+};
+
+test("removes doorway wall inset in a rotated coordinate space", () => {
+  const a = rotateRoom(roomA, 45);
+  const b = rotateRoom(roomB, 45);
+  assert.equal(doorWallInsets([a,b], a)[1], 0);
+});
+
+test("does not remove inset for a parallel but displaced wall", () => {
+  const a = rotateRoom(roomA, 45);
+  const displaced = rotateRoom({...roomB, points:roomB.points.map(p=>({...p,x:p.x+5}))}, 45);
+  assert.equal(doorWallInsets([a,displaced], a)[1], 100);
+});
+
+test("removes inset when adjacent wall segments partially overlap", () => {
+  const a = rotateRoom(roomA, 45);
+  const partial = rotateRoom({...roomB, points:roomB.points.map((p,i)=>i===0?{...p,y:450}:i===3?{...p,y:450}:p)}, 45);
+  assert.equal(doorWallInsets([a,partial], a)[1], 0);
+});
