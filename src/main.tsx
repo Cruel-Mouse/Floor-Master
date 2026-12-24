@@ -142,14 +142,28 @@ function App(){
    ];
    for(const [type,pts] of shapes){
     const boardArea=L*W;
-    // A plank crossing a room boundary becomes separate physical pieces.
+    // A plank that crosses a real doorway is one continuous physical plank,
+    // even though its visible floor area is clipped into separate room regions.
+    const bx0=Math.min(...pts.map(p=>p.x)),bx1=Math.max(...pts.map(p=>p.x));
+    const by0=Math.min(...pts.map(p=>p.y)),by1=Math.max(...pts.map(p=>p.y));
+    const crossesDoor=local.some(room=>room.doors.some(d=>{
+     const a=room.points[d.wall],b=room.points[(d.wall+1)%room.points.length];
+     const len=Math.hypot(b.x-a.x,b.y-a.y)||1,ux=(b.x-a.x)/len,uy=(b.y-a.y)/len;
+     const x1=a.x+ux*d.offset,y1=a.y+uy*d.offset,x2=x1+ux*d.width,y2=y1+uy*d.width;
+     return Math.max(x1,x2)>=bx0-0.01&&Math.min(x1,x2)<=bx1+0.01&&Math.max(y1,y2)>=by0-0.01&&Math.min(y1,y2)<=by1+0.01;
+    }));
+    const totalCoveredAcrossRooms=crossesDoor?local.reduce((sum,room)=>{
+     const m=intersectionMetricsWithRectangle(room.points,pts,room.wallThicknesses);
+     return sum+Math.max(0,m.area);
+    },0):0;
+    const physicallyWholeAtDoor=crossesDoor&&totalCoveredAcrossRooms>=boardArea-Math.max(1,boardArea*1e-6);
     for(const r of local){
      const metrics=intersectionMetricsWithRectangle(r.points,pts,r.wallThicknesses);
      if(metrics.area<=Math.max(1,boardArea*1e-8))continue;
      const contours=intersectionPolygonsWithRectangle(r.points,pts,r.wallThicknesses);
      const covered=contours.reduce((sum,poly)=>sum+polygonArea(poly),0);
      if(covered<=Math.max(1,boardArea*1e-8))continue;
-     const cut=covered<boardArea-Math.max(1,boardArea*1e-6);
+     const cut=!physicallyWholeAtDoor&&covered<boardArea-Math.max(1,boardArea*1e-6);
      const minDimension=Math.min(metrics.maxX-metrics.minX,metrics.maxY-metrics.minY);
      const cx=(metrics.minX+metrics.maxX)/2,cy=(metrics.minY+metrics.maxY)/2;
      out.push({
