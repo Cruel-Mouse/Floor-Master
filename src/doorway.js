@@ -79,42 +79,37 @@ export function doorwayBridgePolygons(rooms) {
  */
 export function doorWallInsets(rooms, room, tolerance = 0.5) {
   const values = [...(room.wallThicknesses ?? Array(room.points.length).fill(0))];
-  const overlapsOnSameLine = (a, b, c, d) => {
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const length = Math.hypot(dx, dy);
-    if (length <= 1e-9) return false;
-    const distance = (p) => Math.abs(dx * (p.y - a.y) - dy * (p.x - a.x)) / length;
-    if (distance(c) > tolerance || distance(d) > tolerance) return false;
-    const project = (p) => ((p.x - a.x) * dx + (p.y - a.y) * dy) / length;
-    const lo = Math.max(0, Math.min(project(c), project(d)));
-    const hi = Math.min(length, Math.max(project(c), project(d)));
-    return hi - lo > tolerance;
+
+  const openingMatchesOppositeEdge = (p, q, door, a, b) => {
+    const dx=q.x-p.x, dy=q.y-p.y, length=Math.hypot(dx,dy);
+    const ex=b.x-a.x, ey=b.y-a.y, edgeLength=Math.hypot(ex,ey);
+    if (length <= 1e-9 || edgeLength <= 1e-9) return false;
+    const ux=dx/length, uy=dy/length;
+    if (ux*(ex/edgeLength)+uy*(ey/edgeLength) > -0.999999) return false;
+    const distanceA=Math.abs(dx*(a.y-p.y)-dy*(a.x-p.x))/length;
+    const distanceB=Math.abs(dx*(b.y-p.y)-dy*(b.x-p.x))/length;
+    if (Math.abs(distanceA-distanceB) > tolerance || Math.max(distanceA,distanceB) <= tolerance) return false;
+    const project=v=>(v.x-p.x)*ux+(v.y-p.y)*uy;
+    const doorStart=Math.max(0,Math.min(length,door.offset));
+    const doorEnd=Math.max(doorStart,Math.min(length,door.offset+door.width));
+    const lo=Math.max(doorStart,Math.min(project(a),project(b)));
+    const hi=Math.min(doorEnd,Math.max(project(a),project(b)));
+    return hi-lo > tolerance;
   };
 
-  for (let i = 0; i < room.points.length; i++) {
-    const a = room.points[i], b = room.points[(i + 1) % room.points.length];
-    const isDoorWall = rooms.some(owner => (owner.doors ?? []).some(door => {
-      const p = owner.points[door.wall];
-      const q = owner.points[(door.wall + 1) % owner.points.length];
-      if (!p || !q || !overlapsOnSameLine(a, b, p, q)) return false;
-      const dx=q.x-p.x, dy=q.y-p.y, length=Math.hypot(dx,dy);
-      if (length <= 1e-9) return false;
-      const ux=dx/length, uy=dy/length;
-      // A door only opens a wall shared with another room across a real gap.
-      return rooms.some(other => other.id !== owner.id && other.points.some((c,index) => {
-        const d=other.points[(index+1)%other.points.length];
-        const ex=d.x-c.x, ey=d.y-c.y, edgeLength=Math.hypot(ex,ey);
-        if (edgeLength <= 1e-9) return false;
-        if (ux*(ex/edgeLength)+uy*(ey/edgeLength) > -0.999999) return false;
-        const distance=Math.abs(dx*(c.y-p.y)-dy*(c.x-p.x))/length;
-        if (distance <= tolerance) return false;
-        const project=v=>(v.x-p.x)*ux+(v.y-p.y)*uy;
-        const lo=Math.max(0,Math.min(project(c),project(d)));
-        const hi=Math.min(length,Math.max(project(c),project(d)));
-        return hi-lo > tolerance;
-      }));
+  for (let i=0;i<room.points.length;i++) {
+    const a=room.points[i], b=room.points[(i+1)%room.points.length];
+    const isDoorWall=rooms.some(owner=>(owner.doors??[]).some(door=>{
+      const p=owner.points[door.wall], q=owner.points[(door.wall+1)%owner.points.length];
+      if (!p || !q || door.width <= 0) return false;
+      if (owner.id === room.id && door.wall === i) {
+        return rooms.some(other=>other.id!==owner.id&&other.points.some((c,index)=>
+          openingMatchesOppositeEdge(p,q,door,c,other.points[(index+1)%other.points.length])
+        ));
+      }
+      return owner.id !== room.id && openingMatchesOppositeEdge(p,q,door,a,b);
     }));
-    if (isDoorWall) values[i] = 0;
+    if (isDoorWall) values[i]=0;
   }
   return values;
 }
