@@ -168,7 +168,7 @@ function App(){
      if(covered<=Math.max(1,boardArea*1e-8))continue;
      const cut=covered<boardArea-Math.max(1,boardArea*1e-6);
      const minDimension=Math.min(metrics.maxX-metrics.minX,metrics.maxY-metrics.minY);
-     id++;out.push({id,roomId:r.id,roomName:r.name,stableKey:stableBoardKey({type,pts,roomId:r.id}),type,pts,contours,cx:pts.reduce((a,p)=>a+p.x,0)/4,cy:pts.reduce((a,p)=>a+p.y,0)/4,cut:true,area:covered,smallCut:minDimension<minCut,minDimension,bboxWidth:metrics.maxX-metrics.minX,bboxHeight:metrics.maxY-metrics.minY});
+     const cut=covered<boardArea-Math.max(1,boardArea*1e-6);id++;out.push({id,roomId:r.id,roomName:r.name,stableKey:stableBoardKey({type,pts,roomId:r.id}),type,pts,contours,cx:pts.reduce((a,p)=>a+p.x,0)/4,cy:pts.reduce((a,p)=>a+p.y,0)/4,cut,area:covered,smallCut:cut&&minDimension<minCut,minDimension,bboxWidth:metrics.maxX-metrics.minX,bboxHeight:metrics.maxY-metrics.minY});
     }
    }
   }
@@ -176,9 +176,9 @@ function App(){
  },[local,L,W,ox,oy,lx,hx,ly,hy,minCut]);
  const orderedBoards=useMemo(()=>[...boards].sort((a,b)=>{const key=(p:Board)=>{const x=p.cx-ox,y=p.cy-oy;return startDirection==='left'?[x,y]:startDirection==='right'?[-x,y]:startDirection==='top'?[y,x]:startDirection==='bottom'?[-y,x]:[Math.hypot(x,y),Math.atan2(y,x)]};const x=key(a),y=key(b);return x[0]-y[0]||x[1]-y[1]||a.id-b.id}),[boards,ox,oy,startDirection]);
  const boardNumbers=useMemo(()=>new Map(orderedBoards.map((b,i)=>[b.id,i+1])),[orderedBoards]);
- const cutPlan=useMemo(()=>buildCutPlan(orderedBoards,L,W,minCut,packArea,sawKerf,reservePercent,rooms.reduce((sum,r)=>sum+area(r.points),0)/1e6,boardsPerPack),[orderedBoards,L,W,minCut,packArea,sawKerf,reservePercent,rooms,boardsPerPack]);
+ const cutPlan=useMemo(()=>buildCutPlan(orderedBoards,L,W,minCut,packArea,sawKerf,reservePercent,local.reduce((sum,r)=>sum+roomFloorArea(r.points,r.wallThicknesses),0)/1e6,boardsPerPack),[orderedBoards,L,W,minCut,packArea,sawKerf,reservePercent,rooms,boardsPerPack]);
  const cutAssignmentByPiece=useMemo(()=>new Map(cutPlan.assignments.map(a=>[a.pieceId,a])),[cutPlan]);
- const sourceBoardKey=(board:Board)=>board.type+'-'+board.pts.map(p=>Math.round(p.x*10)/10+','+Math.round(p.y*10)/10).sort().join('|');const uniqueSourceBoards=new Map<string,Board>();for(const board of boards)uniqueSourceBoards.set(sourceBoardKey(board),board);const sourceBoards=[...uniqueSourceBoards.values()];const stats={total:boards.length,sourceTotal:sourceBoards.length,A:sourceBoards.filter(x=>x.type==='A').length,B:sourceBoards.filter(x=>x.type==='B').length,cuts:boards.filter(x=>x.cut).length,small:boards.filter(x=>x.smallCut).length,area:rooms.reduce((sum,r)=>sum+roomFloorArea(r.points,r.wallThicknesses),0)/1e6,packs:cutPlan.packs,stockBoards:cutPlan.stocks.length};
+ const sourceBoardKey=(board:Board)=>board.type+'-'+board.pts.map(p=>Math.round(p.x*10)/10+','+Math.round(p.y*10)/10).sort().join('|');const uniqueSourceBoards=new Map<string,Board>();for(const board of boards)uniqueSourceBoards.set(sourceBoardKey(board),board);const sourceBoards=[...uniqueSourceBoards.values()];const stats={total:boards.length,sourceTotal:sourceBoards.length,A:sourceBoards.filter(x=>x.type==='A').length,B:sourceBoards.filter(x=>x.type==='B').length,cuts:boards.filter(x=>x.cut).length,small:boards.filter(x=>x.smallCut).length,area:local.reduce((sum,r)=>sum+roomFloorArea(r.points,r.wallThicknesses),0)/1e6,packs:cutPlan.packs,stockBoards:cutPlan.stocks.length};
  const tinyCutCount=boards.filter(b=>b.cut&&b.area/(L*W)<0.15).length;
  const cutEnvelopeFill=cutPlan.stockArea>0?Math.min(100,cutPlan.usedArea/cutPlan.stockArea*100):100;
 
