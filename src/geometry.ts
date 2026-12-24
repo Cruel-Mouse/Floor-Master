@@ -1,4 +1,4 @@
-import { doorwayBridgePolygons } from './doorway.js';
+import { doorwayBridgePolygons, polygonUnionRectangleIntersectionArea } from './doorway.js';
 export type GeometryPoint = { x: number; y: number };
 
 const EPS = 1e-7;
@@ -177,29 +177,28 @@ export function optimizeOriginCandidates(input:{
     [{x,y:y+W},{x:x+W,y:y+W},{x:x+W,y:y+W+L},{x,y:y+W+L}]
    ];
    for(const rect of rects){
-    const metrics=floorTriangles.map(triangles=>{
-     let area=0,minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
-     for(const triangle of triangles){
-      const clipped=clipTriangleToRect(triangle,rect);
-      if(clipped.length<3)continue;
-      const a=polygonArea(clipped);if(a<=EPS)continue;
-      area+=a;
-      for(const p of clipped){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}
-     }
-     return Number.isFinite(minX)?{area,minX,maxX,minY,maxY}:{area:0,minX:0,maxX:0,minY:0,maxY:0};
-    }).filter(v=>v.area>1);
-    let bridgeArea=0;
-    for(const triangle of bridgeTriangles){const clipped=clipTriangleToRect(triangle,rect);if(clipped.length>=3)bridgeArea+=polygonArea(clipped);}
-    if(!metrics.length&&bridgeArea<=1)continue;
-    sourceBoards++;pieces+=metrics.length;
-    const covered=Math.min(L*W,metrics.reduce((sum,v)=>sum+v.area,0)+bridgeArea);
+    const fragments:Point[][]=[];
+    for(const triangles of floorTriangles)for(const triangle of triangles){
+     const clipped=clipTriangleToRect(triangle,rect);
+     if(clipped.length>=3&&polygonArea(clipped)>EPS)fragments.push(clipped);
+    }
+    for(const triangle of bridgeTriangles){
+     const clipped=clipTriangleToRect(triangle,rect);
+     if(clipped.length>=3&&polygonArea(clipped)>EPS)fragments.push(clipped);
+    }
+    if(!fragments.length)continue;
+    const covered=Math.min(L*W,polygonUnionRectangleIntersectionArea(fragments,rect));
+    if(covered<=1)continue;
+    sourceBoards++;
+    pieces+=fragments.length;
     waste+=Math.max(0,L*W-covered)/(L*W);
-    for(const metric of metrics){
-     if(metric.area>=L*W-1)continue;
+    if(covered<L*W-1){
      cutPieces++;
-     const minDimension=Math.min(metric.maxX-metric.minX,metric.maxY-metric.minY);
+     const xs=fragments.flatMap(poly=>poly.map(p=>p.x));
+     const ys=fragments.flatMap(poly=>poly.map(p=>p.y));
+     const minDimension=Math.min(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys));
      if(minDimension+1e-6<minimumCut)smallCuts++;
-     if(metric.area/(L*W)<.15)tiny++;
+     if(covered/(L*W)<.15)tiny++;
     }
    }
   }
