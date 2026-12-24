@@ -118,6 +118,76 @@ export function polygonRectangleIntersectionArea(polygon, rectangle) {
   return Math.abs(twiceArea)/2;
 }
 
+/**
+ * Exact union area of simple polygons clipped to an axis-aligned rectangle.
+ * A vertical-sweep integration avoids double-counting overlapping room and
+ * doorway fragments. All polygon edges are split at their mutual crossings,
+ * so the covered vertical length is linear inside each integration slab.
+ */
+export function polygonUnionRectangleIntersectionArea(polygons, rectangle) {
+  if (!Array.isArray(polygons) || !Array.isArray(rectangle) || rectangle.length !== 4) return 0;
+  const xs=rectangle.map(p=>p.x), ys=rectangle.map(p=>p.y);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  if(maxX-minX<=1e-9||maxY-minY<=1e-9)return 0;
+  const clipEdge=(points,inside,intersect)=>{
+    if(!points.length)return [];
+    const out=[];let prev=points[points.length-1],prevIn=inside(prev);
+    for(const cur of points){const curIn=inside(cur);if(curIn){if(!prevIn)out.push(intersect(prev,cur));out.push(cur)}else if(prevIn)out.push(intersect(prev,cur));prev=cur;prevIn=curIn}
+    return out;
+  };
+  const clipped=polygons.map(poly=>{
+    let p=poly;
+    p=clipEdge(p,v=>v.x>=minX-1e-9,(a,b)=>({x:minX,y:a.y+(b.y-a.y)*(minX-a.x)/(b.x-a.x)}));
+    p=clipEdge(p,v=>v.x<=maxX+1e-9,(a,b)=>({x:maxX,y:a.y+(b.y-a.y)*(maxX-a.x)/(b.x-a.x)}));
+    p=clipEdge(p,v=>v.y>=minY-1e-9,(a,b)=>({x:a.x+(b.x-a.x)*(minY-a.y)/(b.y-a.y),y:minY}));
+    p=clipEdge(p,v=>v.y<=maxY+1e-9,(a,b)=>({x:a.x+(b.x-a.x)*(maxY-a.y)/(b.y-a.y),y:maxY}));
+    return p.length>=3?p:[];
+  }).filter(p=>p.length>=3);
+  if(!clipped.length)return 0;
+  const edges=[];
+  const breaks=[minX,maxX];
+  for(const p of clipped)for(let i=0;i<p.length;i++){
+    const a=p[i],b=p[(i+1)%p.length];edges.push([a,b]);
+    if(a.x>minX&&a.x<maxX)breaks.push(a.x);
+  }
+  const crossX=(a,b,c,d)=>{
+    const rx=b.x-a.x,ry=b.y-a.y,sx=d.x-c.x,sy=d.y-c.y,den=rx*sy-ry*sx;
+    if(Math.abs(den)<1e-10)return null;
+    const t=((c.x-a.x)*sy-(c.y-a.y)*sx)/den,u=((c.x-a.x)*ry-(c.y-a.y)*rx)/den;
+    if(t<=1e-9||t>=1-1e-9||u<=1e-9||u>=1-1e-9)return null;
+    const x=a.x+t*rx;return x>minX+1e-9&&x<maxX-1e-9?x:null;
+  };
+  for(let i=0;i<edges.length;i++)for(let j=i+1;j<edges.length;j++){
+    const x=crossX(...edges[i],...edges[j]);if(x!==null)breaks.push(x);
+  }
+  breaks.sort((a,b)=>a-b);
+  const unique=breaks.filter((x,i)=>i===0||x-breaks[i-1]>1e-8);
+  const coveredLength=x=>{
+    const intervals=[];
+    for(const p of clipped){
+      const ysAt=[];
+      for(let i=0;i<p.length;i++){
+        const a=p[i],b=p[(i+1)%p.length];
+        if((a.x<=x&&b.x>x)||(b.x<=x&&a.x>x))ysAt.push(a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x));
+      }
+      ysAt.sort((a,b)=>a-b);
+      for(let i=0;i+1<ysAt.length;i+=2)intervals.push([Math.max(minY,ysAt[i]),Math.min(maxY,ysAt[i+1])]);
+    }
+    intervals.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    let total=0,start=0,end=0,active=false;
+    for(const [lo,hi] of intervals){if(hi<=lo)continue;if(!active){start=lo;end=hi;active=true}else if(lo<=end){end=Math.max(end,hi)}else{total+=end-start;start=lo;end=hi}}
+    return total+(active?end-start:0);
+  };
+  let area=0;
+  for(let i=0;i+1<unique.length;i++){
+    const left=unique[i],right=unique[i+1],width=right-left;
+    if(width<=1e-9)continue;
+    const q1=left+width*0.25,q3=left+width*0.75;
+    area+=(coveredLength(q1)+coveredLength(q3))*0.5*width;
+  }
+  return area;
+}
+
 /** Area of a board rectangle actually supported by declared doorway bridges. */
 export function doorwayBridgeArea(rooms, rectangle) {
   return doorwayBridgePolygons(rooms).reduce(
