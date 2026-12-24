@@ -160,7 +160,7 @@ export function optimizeOriginCandidates(input:{
  // Cache triangulation once per room. The previous implementation repeated
  // ear-clipping for every board in every candidate, dominating runtime.
  const floorTriangles=rooms.map(room=>triangulateFloor(room.points,room.wallThicknesses));
- const bridgeTriangles=triangulate(doorwayBridgePolygons(rooms).flatMap(poly=>triangulate(poly)).flat());
+ const bridgeTriangles=doorwayBridgePolygons(rooms).flatMap(poly=>triangulate(poly));
  const all=rooms.flatMap(r=>r.points);if(!all.length)return [];
  const minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x));
  const minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));
@@ -190,10 +190,9 @@ export function optimizeOriginCandidates(input:{
     }).filter(v=>v.area>1);
     let bridgeArea=0;
     for(const triangle of bridgeTriangles){const clipped=clipTriangleToRect(triangle,rect);if(clipped.length>=3)bridgeArea+=polygonArea(clipped);}
-    if(bridgeArea>1){metrics.push({area:bridgeArea,minX:Math.min(...rect.map(p=>p.x)),maxX:Math.max(...rect.map(p=>p.x)),minY:Math.min(...rect.map(p=>p.y)),maxY:Math.max(...rect.map(p=>p.y))});}
-    if(!metrics.length)continue;
+    if(!metrics.length&&bridgeArea<=1)continue;
     sourceBoards++;pieces+=metrics.length;
-    const covered=Math.min(L*W,metrics.reduce((sum,v)=>sum+v.area,0));
+    const covered=Math.min(L*W,metrics.reduce((sum,v)=>sum+v.area,0)+bridgeArea);
     waste+=Math.max(0,L*W-covered)/(L*W);
     for(const metric of metrics){
      if(metric.area>=L*W-1)continue;
