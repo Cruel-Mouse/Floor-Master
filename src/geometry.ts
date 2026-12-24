@@ -145,60 +145,65 @@ export function intersectionAreaWithRectangle(room: GeometryPoint[], rectangle: 
 
 export type Point = GeometryPoint;
 
-export function optimizeOrigin(input: {
-  rooms: { points: Point[]; wallThicknesses?: number[] }[];
-  length: number;
-  width: number;
-  angle: number;
-  origin: Point;
-  minimumCut: number;
-}): { x: number; y: number; score: number; smallCuts: number; sourceBoards: number; pieces: number } {
-  const { rooms, length: L, width: W, origin, minimumCut } = input;
-  if (!rooms.length || L <= 0 || W <= 0) return { x: origin.x, y: origin.y, score: 0, smallCuts: 0, sourceBoards: 0, pieces: 0 };
-  const allPoints = rooms.flatMap(room => room.points);
-  if (!allPoints.length) return { x: origin.x, y: origin.y, score: 0, smallCuts: 0, sourceBoards: 0, pieces: 0 };
-  const minX = Math.min(...allPoints.map(p => p.x)), maxX = Math.max(...allPoints.map(p => p.x));
-  const minY = Math.min(...allPoints.map(p => p.y)), maxY = Math.max(...allPoints.map(p => p.y));
-  let best = { x: origin.x, y: origin.y, score: Infinity, smallCuts: 0, sourceBoards: 0, pieces: 0 };
-  const stepX = Math.max(5, L / 10), stepY = Math.max(5, W / 5);
-  for (let ix = -4; ix <= 4; ix++) for (let iy = -4; iy <= 4; iy++) {
-    const ox = origin.x + ix * stepX, oy = origin.y + iy * stepY;
-    let sourceBoards = 0, cutPieces = 0, small = 0, tiny = 0, waste = 0, pieces = 0;
-    const i0 = Math.floor((minX + minY - ox - oy - 2 * L - W) / (2 * W)) - 1;
-    const i1 = Math.ceil((maxX + maxY - ox - oy) / (2 * W)) + 1;
-    const j0 = Math.floor((minX - maxY - ox + oy - L) / (2 * L)) - 1;
-    const j1 = Math.ceil((maxX - minY - ox + oy + L + W) / (2 * L)) + 1;
-    for (let i = Math.max(-60, i0); i <= Math.min(60, i1); i++) {
-      for (let j = Math.max(-50, j0); j <= Math.min(50, j1); j++) {
-        const x = ox + i * W + j * L, y = oy + i * W - j * L;
-        const rects: Point[][] = [
-          [{x,y},{x:x+L,y},{x:x+L,y:y+W},{x,y:y+W}],
-          [{x,y:y+W},{x:x+W,y:y+W},{x:x+W,y:y+W+L},{x,y:y+W+L}]
-        ];
-        for (const rect of rects) {
-          let sourceCovered = 0;
-          const partMetrics = rooms.map(room => intersectionMetricsWithRectangle(room.points, rect, room.wallThicknesses)).filter(metric => metric.area > 1);
-          if (!partMetrics.length) continue;
-          sourceBoards++;
-          sourceCovered = partMetrics.reduce((sum, metric) => sum + metric.area, 0);
-          pieces += partMetrics.length;
-          for (const metric of partMetrics) {
-            const isCut = metric.area < L * W - 1;
-            if (isCut) cutPieces++;
-            const minDimension = Math.min(metric.maxX - metric.minX, metric.maxY - metric.minY);
-            if (isCut && minDimension < minimumCut) small++;
-            if (isCut && metric.area / (L * W) < 0.15) tiny++;
-          }
-          // Waste is measured once per physical source plank, not once per room fragment.
-          waste += Math.max(0, L * W - Math.min(L * W, sourceCovered)) / (L * W);
-        }
-      }
+export type OriginCandidate = { x:number; y:number; score:number; smallCuts:number; sourceBoards:number; pieces:number; cutPieces:number; wastePercent:number; shiftX:number; shiftY:number };
+
+/** Scores a candidate pattern origin against all room-floor fragments.
+ * Search first on a coarse grid, then refine around the best result.
+ */
+export function optimizeOriginCandidates(input:{
+ rooms:{points:Point[];wallThicknesses?:number[]}[];
+ length:number;width:number;angle:number;origin:Point;minimumCut:number;
+}):OriginCandidate[]{
+ const {rooms,length:L,width:W,origin,minimumCut}=input;
+ if(!rooms.length||L<=0||W<=0)return [];
+ const all=rooms.flatMap(r=>r.points);if(!all.length)return [];
+ const minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x));
+ const minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));
+ const evaluate=(ox:number,oy:number):OriginCandidate=>{
+  let sourceBoards=0,cutPieces=0,smallCuts=0,tiny=0,waste=0,pieces=0;
+  const i0=Math.floor((minX+minY-ox-oy-2*L-W)/(2*W))-1;
+  const i1=Math.ceil((maxX+maxY-ox-oy)/(2*W))+1;
+  const j0=Math.floor((minX-maxY-ox+oy-L)/(2*L))-1;
+  const j1=Math.ceil((maxX-minY-ox+oy+L+W)/(2*L))+1;
+  for(let i=Math.max(-80,i0);i<=Math.min(80,i1);i++)for(let j=Math.max(-80,j0);j<=Math.min(80,j1);j++){
+   const x=ox+i*W+j*L,y=oy+i*W-j*L;
+   const rects:Point[][]=[
+    [{x,y},{x:x+L,y},{x:x+L,y:y+W},{x,y:y+W}],
+    [{x,y:y+W},{x:x+W,y:y+W},{x:x+W,y:y+W+L},{x,y:y+W+L}]
+   ];
+   for(const rect of rects){
+    const metrics=rooms.map(r=>intersectionMetricsWithRectangle(r.points,rect,r.wallThicknesses)).filter(v=>v.area>1);
+    if(!metrics.length)continue;
+    sourceBoards++;pieces+=metrics.length;
+    const covered=Math.min(L*W,metrics.reduce((sum,v)=>sum+v.area,0));
+    waste+=Math.max(0,L*W-covered)/(L*W);
+    for(const metric of metrics){
+     const isCut=metric.area<L*W-1;if(!isCut)continue;
+     cutPieces++;
+     const minDimension=Math.min(metric.maxX-metric.minX,metric.maxY-metric.minY);
+     if(minDimension+1e-6<minimumCut)smallCuts++;
+     if(metric.area/(L*W)<.15)tiny++;
     }
-    const shiftPenalty = Math.hypot(ox - origin.x, oy - origin.y) / Math.max(L, W) * 0.015;
-    const score = sourceBoards + cutPieces * 0.55 + small * 12 + tiny * 8 + waste * 0.4 + shiftPenalty;
-    if (score < best.score) best = { x: ox, y: oy, score, smallCuts: small, sourceBoards, pieces };
+   }
   }
-  return best;
+  const wastePercent=sourceBoards?100*waste/sourceBoards:0;
+  const shiftX=ox-origin.x,shiftY=oy-origin.y;
+  const shiftPenalty=Math.hypot(shiftX,shiftY)/Math.max(L,W)*.02;
+  const score=sourceBoards+cutPieces*.45+smallCuts*14+tiny*9+wastePercent*.08+shiftPenalty;
+  return {x:ox,y:oy,score,smallCuts,sourceBoards,pieces,cutPieces,wastePercent,shiftX,shiftY};
+ };
+ const candidates=new Map<string,OriginCandidate>();
+ const add=(x:number,y:number)=>{const key=Math.round(x*1000)+":"+Math.round(y*1000);if(!candidates.has(key))candidates.set(key,evaluate(x,y));};
+ const coarseX=L/4,coarseY=W/2;
+ for(let ix=-2;ix<=2;ix++)for(let iy=-2;iy<=2;iy++)add(origin.x+ix*coarseX,origin.y+iy*coarseY);
+ const coarseBest=[...candidates.values()].sort((a,b)=>a.score-b.score)[0];
+ const fineX=Math.max(2,L/16),fineY=Math.max(2,W/8);
+ for(let ix=-2;ix<=2;ix++)for(let iy=-2;iy<=2;iy++)add(coarseBest.x+ix*fineX,coarseBest.y+iy*fineY);
+ return [...candidates.values()].sort((a,b)=>a.score-b.score||a.smallCuts-b.smallCuts||a.sourceBoards-b.sourceBoards).slice(0,5);
+}
+
+export function optimizeOrigin(input:{rooms:{points:Point[];wallThicknesses?:number[]}[];length:number;width:number;angle:number;origin:Point;minimumCut:number}):OriginCandidate{
+ return optimizeOriginCandidates(input)[0]??{x:input.origin.x,y:input.origin.y,score:0,smallCuts:0,sourceBoards:0,pieces:0,cutPieces:0,wastePercent:0,shiftX:0,shiftY:0};
 }
 
 export function roomFloorPolygons(points: GeometryPoint[], wallThicknesses: number[] = []): GeometryPoint[][] {
