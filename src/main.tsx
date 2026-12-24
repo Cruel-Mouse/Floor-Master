@@ -177,7 +177,6 @@ function App(){
  const stats={total:boards.length,A:boards.filter(x=>x.type==='A').length,B:boards.filter(x=>x.type==='B').length,cuts:boards.filter(x=>x.cut).length,small:boards.filter(x=>x.smallCut).length,area:rooms.reduce((sum,r)=>sum+area(r.points),0)/1e6,packs:cutPlan.packs,stockBoards:cutPlan.stocks.length};
  const tinyCutCount=boards.filter(b=>b.cut&&b.area/(L*W)<0.15).length;
  const cutEnvelopeFill=cutPlan.stockArea>0?Math.min(100,cutPlan.usedArea/cutPlan.stockArea*100):100;
- const layoutWarnings=[...(geometryIssues.length?['Есть самопересечения контуров помещений']:[]),...(roomOverlaps.length?['Есть пересечения контуров помещений']:[]),...(stats.small?[`Подрезки с габаритом меньше ${minCut} мм: ${stats.small}`]:[]),...(tinyCutCount?[`Очень мелкие фрагменты (менее 15% доски): ${tinyCutCount}`]:[])];
 
 
  const currentFingerprint=layoutFingerprint({rooms,length:L,width:W,angle,origin:{x:ox,y:oy}});
@@ -196,6 +195,7 @@ function App(){
  const thicknessMismatches=sharedWalls.filter(w=>Math.abs(w.ta-w.tb)>1);
  const geometryIssues=rooms.flatMap(r=>{const n=selfIntersectionCount(r.points);return n?[r.name+': самопересечения контура — '+n]:[]});
  const roomOverlaps=rooms.flatMap((a,i)=>rooms.slice(i+1).filter(b=>inside(a.points[0],b.points)||inside(b.points[0],a.points)||a.points.some((p,j)=>b.points.some((q,k)=>segmentsCross(p,a.points[(j+1)%a.points.length],q,b.points[(k+1)%b.points.length])))).map(b=>a.name+' / '+b.name));
+ const layoutWarnings=[...(geometryIssues.length?['Есть самопересечения контуров помещений']:[]),...(roomOverlaps.length?['Есть пересечения контуров помещений']:[]),...(stats.small?[`Подрезки с габаритом меньше ${minCut} мм: ${stats.small}`]:[]),...(tinyCutCount?[`Очень мелкие фрагменты (менее 15% доски): ${tinyCutCount}`]:[])];
  useEffect(()=>{const data:Project={version:'1.6.0',project,rooms,plank:{length:L,width:W},direction:angle,origin:{x:ox,y:oy},minimumCut:minCut,packArea,wallThickness,sawKerf,reservePercent,costPerPack,boardsPerPack};localStorage.setItem('floormaster-project',JSON.stringify(data));},[project,rooms,L,W,angle,ox,oy,minCut,packArea,wallThickness,sawKerf,reservePercent,costPerPack]);
  useEffect(()=>{localStorage.setItem('floormaster-installed-boards-v2',JSON.stringify(installedIds));if(!savedProgressFingerprint){localStorage.setItem('floormaster-install-fingerprint',currentFingerprint);setSavedProgressFingerprint(currentFingerprint)}},[installedIds]);
  function currentSnapshot():EditorSnapshot{return {rooms:rooms.map(r=>({...r,points:r.points.map(p=>({...p})),doors:r.doors.map(d=>({...d})),wallThicknesses:r.wallThicknesses?[...r.wallThicknesses]:undefined})),selected,project,length:L,width:W,angle,originX:ox,originY:oy,minimumCut:minCut,packArea,wallThickness};}
