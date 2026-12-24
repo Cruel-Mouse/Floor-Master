@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Plus, Trash2, RotateCcw, WandSparkles, Download, MoveLeft, MoveRight, MoveUp, MoveDown, DoorOpen, Save, Upload, Printer, FileDown, MousePointer2, Undo2, Redo2, Moon, Sun, Maximize2, Minimize2 } from 'lucide-react';
 import './style.css';
 import { stableBoardKey, layoutFingerprint, spreadsheetXml } from './production';
-import { doorwayBridgePolygons, polygonRectangleIntersectionArea, doorWallInsets } from './doorway.js';
+import { doorwayBridgePolygons, polygonRectangleIntersectionArea } from './doorway.js';
 import { intersectionMetricsWithRectangle, intersectionPolygonsWithRectangle, polygonArea, roomFloorPolygons, roomFloorArea, optimizeOrigin, type Point } from './geometry';
 
 type Pt=Point;
@@ -121,7 +121,7 @@ function App(){
  const rot=(p:Pt):Pt=>({x:center.x+(p.x-center.x)*c+(p.y-center.y)*s,y:center.y-(p.x-center.x)*s+(p.y-center.y)*c});
  const unrot=(p:Pt):Pt=>({x:center.x+(p.x-center.x)*c-(p.y-center.y)*s,y:center.y+(p.x-center.x)*s+(p.y-center.y)*c});
  const local=rooms.map(r=>({...r,points:r.points.map(rot)}));
- const floorInsets=(r:Room)=>doorWallInsets(local,r);
+ const floorInsets=(r:Room)=>r.wallThicknesses??Array(r.points.length).fill(0);
  const localDoorwayBridges=doorwayBridgePolygons(local);
  const b=local.flatMap(r=>r.points),lx=Math.min(...b.map(p=>p.x)),hx=Math.max(...b.map(p=>p.x)),ly=Math.min(...b.map(p=>p.y)),hy=Math.max(...b.map(p=>p.y));
  const displayPoints=rooms.flatMap(r=>r.points);
