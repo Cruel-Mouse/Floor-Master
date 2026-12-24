@@ -30,6 +30,38 @@ function pointInTriangle(p: GeometryPoint, a: GeometryPoint, b: GeometryPoint, c
   return (x >= -EPS && y >= -EPS && z >= -EPS) || (x <= EPS && y <= EPS && z <= EPS);
 }
 
+function clipToWallInset(poly: GeometryPoint[], a: GeometryPoint, b: GeometryPoint, inset: number): GeometryPoint[] {
+  const dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy);
+  if(len<EPS||inset<=0)return poly;
+  const signed=(p:GeometryPoint)=>(dx*(p.y-a.y)-dy*(p.x-a.x))/len-inset;
+  const out:GeometryPoint[]=[];
+  for(let i=0;i<poly.length;i++){
+    const current=poly[i],previous=poly[(i+poly.length-1)%poly.length];
+    const dc=signed(current),dp=signed(previous),ci=dc>=-EPS,pi=dp>=-EPS;
+    if(ci!==pi){const t=dp/(dp-dc);out.push({x:previous.x+(current.x-previous.x)*t,y:previous.y+(current.y-previous.y)*t});}
+    if(ci)out.push(current);
+  }
+  return out;
+}
+
+/** Triangulates the room floor after moving only thickness-marked walls inward.
+ * Thickness is applied to this room only; adjacent rooms remain independent.
+ */
+function triangulateFloor(points: GeometryPoint[], wallThicknesses: number[] = []): GeometryPoint[][] {
+  const base=triangulate(points);
+  if(!wallThicknesses.some(v=>v>0))return base;
+  const result:GeometryPoint[][]=[];
+  for(const triangle of base){
+    let clipped=triangle;
+    for(let i=0;i<points.length&&clipped.length>=3;i++){
+      const inset=Math.max(0,wallThicknesses[i]??0);
+      if(inset>0)clipped=clipToWallInset(clipped,points[i],points[(i+1)%points.length],inset);
+    }
+    if(clipped.length>=3&&polygonArea(clipped)>EPS)result.push(clipped);
+  }
+  return result;
+}
+
 /** Ear-clips a simple polygon into non-overlapping triangles. */
 function triangulate(input: GeometryPoint[]): GeometryPoint[][] {
   const points = input.filter((p, i) => {
@@ -172,14 +204,14 @@ export function optimizeOrigin(input: {
 export type IntersectionMetrics = { area: number; minX: number; maxX: number; minY: number; maxY: number };
 
 /** Returns the exact non-overlapping polygon fragments formed by clipping a room to a board rectangle. */
-export function intersectionPolygonsWithRectangle(room: GeometryPoint[], rectangle: GeometryPoint[]): GeometryPoint[][] {
+export function intersectionPolygonsWithRectangle(room: GeometryPoint[], rectangle: GeometryPoint[], wallThicknesses: number[] = []): GeometryPoint[][] {
   if (room.length < 3 || rectangle.length !== 4) return [];
-  return triangulate(room).map(triangle => clipTriangleToRect(triangle, rectangle)).filter(poly => poly.length >= 3 && polygonArea(poly) > EPS);
+  return triangulateFloor(room, wallThicknesses).map(triangle => clipTriangleToRect(triangle, rectangle)).filter(poly => poly.length >= 3 && polygonArea(poly) > EPS);
 }
 
 /** Intersection area and axis-aligned bounds in the board's rotated coordinate system. */
-export function intersectionMetricsWithRectangle(room: GeometryPoint[], rectangle: GeometryPoint[]): IntersectionMetrics {
-  const triangles = triangulate(room);
+export function intersectionMetricsWithRectangle(room: GeometryPoint[], rectangle: GeometryPoint[], wallThicknesses: number[] = []): IntersectionMetrics {
+  const triangles = triangulateFloor(room, wallThicknesses);
   let area = 0, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for (const triangle of triangles) {
     const clipped = clipTriangleToRect(triangle, rectangle);
