@@ -187,3 +187,36 @@
 .shell.blueprint .print-board-svg polygon{fill:#07366d!important;stroke:#fff!important}
 .shell.blueprint .print-board-svg text{fill:#fff!important;stroke:#07366d!important}
 .shell.blueprint .theme-select{background:#082f60!important;border-color:#6b9bc8!important;color:#fff!important}
+
+
+/* FloorMaster 1.9 — compact board header and single-click mode cycle */
+.theme-picker,.theme-select{display:none!important}
+.theme-toggle.mode-cycle{width:42px;height:40px;min-width:42px;padding:0;font-size:19px;line-height:1}
+.canvasheading{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.canvas-title{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:190px;flex:1}
+.canvas-title b{display:block}
+.canvas-title small{display:block;margin:0;line-height:1.35}
+.canvas-title .legend{display:flex;align-items:center;gap:7px;margin-top:3px;font-size:10px;white-space:nowrap}
+.canvas-tools{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex:0 0 auto}
+.canvas-tools .layout-metrics{display:grid;grid-template-columns:repeat(2,minmax(78px,1fr));gap:5px;margin:0;min-width:160px}
+.canvas-tools .layout-metrics>span{display:flex;flex-direction:column;gap:2px;min-width:0;padding:5px 8px}
+.canvas-tools .layout-metrics small{font-size:9px}
+.canvas-tools .layout-metrics b{font-size:12px}
+.canvas-tools .nav-actions{display:flex;flex-direction:column;gap:4px;margin:0;align-items:stretch}
+.canvas-tools .nav-row{display:flex;align-items:center;gap:5px}
+.canvas-tools .nav-row .outline{padding:7px 10px;min-height:32px;white-space:nowrap}
+.canvas-tools .nav-row small{font-size:10px;color:#7a8988;min-width:34px;text-align:center}
+@media(max-width:1100px){
+ .canvasheading{align-items:flex-start;flex-wrap:wrap}
+ .canvas-title{flex:1 1 100%}
+ .canvas-tools{width:100%;justify-content:space-between}
+}
+@media(max-width:760px){
+ .canvas-tools{flex-wrap:wrap;justify-content:flex-start}
+ .canvas-tools .layout-metrics{width:100%;min-width:0}
+ .canvas-tools .nav-actions{width:100%}
+ .canvas-tools .nav-row{justify-content:flex-start}
+}
+.shell.blueprint .canvas-title .legend{color:#fff}
+.shell.blueprint .canvas-title .legend i{border-color:#fff;background:transparent}
+.shell.dark .canvas-title .legend{color:#c6d1d4}
