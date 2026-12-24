@@ -1,12 +1,12 @@
 export type StablePoint = { x: number; y: number };
 export type StableRoom = { id: string; points: StablePoint[] };
-export type StableBoard = { type: "A" | "B"; pts: StablePoint[] };
+export type StableBoard = { type: "A" | "B"; pts: StablePoint[]; roomId?: string };
 const round = (n: number) => Math.round(n * 10) / 10;
 const hash = (value: string) => { let h = 2166136261; for (let i=0;i<value.length;i++){ h ^= value.charCodeAt(i); h = Math.imul(h,16777619); } return (h>>>0).toString(36); };
 /** Stable across sorting and renumbering; tied to physical board position and type. */
 export function stableBoardKey(board: StableBoard): string {
   const vertices = board.pts.map(p => `${round(p.x)},${round(p.y)}`).sort();
-  return `${board.type}-${hash(vertices.join("|"))}`;
+  return `${board.type}-${board.roomId ?? "room"}-${hash(vertices.join("|"))}`;
 }
 /** Geometry changes invalidate old progress instead of silently assigning it to another piece. */
 export function layoutFingerprint(input: { rooms: StableRoom[]; length: number; width: number; angle: number; origin: StablePoint }): string {
