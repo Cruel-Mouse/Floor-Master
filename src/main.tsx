@@ -90,6 +90,7 @@ function App(){
  const [featureWidth,setFeatureWidth]=useState(900),[featureDepth,setFeatureDepth]=useState(220),[featureMode,setFeatureMode]=useState<'out'|'in'>('out'),[wallThickness,setWallThickness]=useState(savedProject?.wallThickness??100),[packArea,setPackArea]=useState(savedProject?.packArea??1.53);
  const svgRef=useRef<SVGSVGElement>(null);
  const room=rooms.find(r=>r.id===selected)??rooms[0]??initial[0];
+ useEffect(()=>{const p=room?.points[selectedVertex];if(p){setVertexX(String(Math.round(p.x)));setVertexY(String(Math.round(p.y)));}},[selected,selectedVertex,rooms]);
  const all=rooms.flatMap(r=>r.points), minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x)),minY=Math.min(...all.map(p=>p.y)),maxY=Math.max(...all.map(p=>p.y));
  const center={x:(minX+maxX)/2,y:(minY+maxY)/2};
  const rad=angle*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad);
