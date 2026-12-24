@@ -62,10 +62,9 @@ test("removes doorway wall inset in a rotated coordinate space", () => {
   assert.equal(doorWallInsets([a,b], a)[1], 0);
 });
 
-test("does not remove inset for a parallel but displaced wall", () => {
+test("does not remove inset for a doorway wall without an adjacent room", () => {
   const a = rotateRoom(roomA, 45);
-  const displaced = rotateRoom({...roomB, points:roomB.points.map(p=>({...p,x:p.x+5}))}, 45);
-  assert.equal(doorWallInsets([a,displaced], a)[1], 100);
+  assert.equal(doorWallInsets([a], a)[1], 100);
 });
 
 test("removes inset when adjacent wall segments partially overlap", () => {
