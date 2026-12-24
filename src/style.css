@@ -126,3 +126,64 @@
 .shell.dark .focus-board-info b{color:#80c8b0}
 .shell.dark .focus-board-info span{color:#aab9b8}
 @media(max-width:700px){.focus-toolbar{gap:7px;padding:7px}.focus-board-info span{white-space:normal;font-size:9px}.focus-count{font-size:9px}}
+
+
+/* FloorMaster 1.8 — drawing modes and compact drafting controls */
+.theme-picker{display:inline-flex;align-items:center;margin:0;min-width:122px}
+.theme-select{height:40px!important;margin:0!important;padding:0 28px 0 11px!important;border:1px solid #53636a!important;border-radius:7px!important;background:#26363e!important;color:#f1f5f4!important;font:650 12px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;cursor:pointer}
+.theme-select option{background:#26363e;color:#f1f5f4}
+.canvasheading{display:grid;grid-template-columns:minmax(160px,1fr) auto auto;align-items:center;gap:12px;width:100%}
+.canvas-title{min-width:0}
+.canvas-title b{display:block;font-size:15px}
+.canvas-title small{display:block;color:#89959a;font-size:10px;margin-top:4px}
+.layout-metrics{display:grid;grid-template-columns:repeat(2,minmax(78px,1fr));gap:5px;margin:0;min-width:160px}
+.layout-metrics>span{min-width:0;padding:5px 8px;gap:2px}
+.layout-metrics small{font-size:9px}
+.layout-metrics b{font-size:12px}
+.nav-actions{display:flex;flex-direction:column;gap:4px;margin:0;align-items:stretch}
+.nav-actions .nav-row{display:flex;align-items:center;gap:5px}
+.nav-actions .nav-row .outline{padding:7px 10px;min-height:32px;white-space:nowrap}
+.nav-actions .nav-row small{font-size:10px;color:#7a8988;min-width:34px;text-align:center}
+@media(max-width:1100px){.canvasheading{grid-template-columns:1fr auto}.canvas-title{grid-column:1/-1}.layout-metrics{grid-column:1}.nav-actions{grid-column:2;grid-row:2}.legend{grid-column:1/-1}}
+@media(max-width:760px){.canvasheading{display:flex;flex-wrap:wrap;align-items:flex-start}.layout-metrics{width:100%;min-width:0}.nav-actions{width:100%}.nav-actions .nav-row{justify-content:flex-start}}
+/* Blueprint: drafting-paper blue with white architectural linework */
+.shell.blueprint{background:#07366d;color:#fff;color-scheme:dark}
+.shell.blueprint header{background:#052b56;border-color:#1d5790}
+.shell.blueprint .tabs,.shell.blueprint aside section,.shell.blueprint .canvasbar,.shell.blueprint .report{background:#0b3d78;border-color:#2b659c;color:#fff}
+.shell.blueprint .tabs{border-bottom-color:#2b659c}
+.shell.blueprint .tabs button{color:#c6def5}
+.shell.blueprint .tabs button.active{color:#fff;border-bottom-color:#fff}
+.shell.blueprint .sectiontitle,.shell.blueprint label,.shell.blueprint .stat span,.shell.blueprint .canvas-title small,.shell.blueprint .hint,.shell.blueprint .note,.shell.blueprint .canvasbar small{color:#c2d9f0}
+.shell.blueprint .outline,.shell.blueprint .iconbtn,.shell.blueprint .movegrid button,.shell.blueprint .tabhistory{background:#104987;border-color:#6ea0d0;color:#fff}
+.shell.blueprint input:not([type=checkbox]):not([type=range]),.shell.blueprint select,.shell.blueprint textarea{background:#082f60;border-color:#6b9bc8;color:#fff}
+.shell.blueprint .roomitem{background:#0a3970;border-color:#2e659b;color:#fff}
+.shell.blueprint .roomitem.sel{background:#15528c;border-color:#b9dcff}
+.shell.blueprint .roomitem small,.shell.blueprint .stat span{color:#c4ddf4}
+.shell.blueprint .stat{border-bottom-color:#2b659c}
+.shell.blueprint .stat b,.shell.blueprint .focus-board-info b{color:#fff}
+.shell.blueprint .note,.shell.blueprint .boardinfo,.shell.blueprint .jointstatus,.shell.blueprint .remnant-report,.shell.blueprint .featureEditor{background:#082f60;border-color:#477eaf;color:#e8f4ff}
+.shell.blueprint .canvas{background-color:#07366d;background-image:linear-gradient(rgba(194,222,248,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(194,222,248,.12) 1px,transparent 1px);border-color:#6c9dca}
+.shell.blueprint .canvas svg polygon{fill:#07366d!important;stroke:#fff!important;stroke-width:1.6}
+.shell.blueprint .canvas svg line,.shell.blueprint .canvas svg path{stroke:#fff!important}
+.shell.blueprint .canvas svg text{fill:#fff!important;stroke:#07366d!important;stroke-width:3px!important;paint-order:stroke!important;font-weight:600!important}
+.shell.blueprint .canvas svg circle{fill:#fff!important;stroke:#07366d!important}
+.shell.blueprint .canvas svg rect{fill:#07366d!important;stroke:#fff!important}
+.shell.blueprint .legend{color:#fff}
+.shell.blueprint .legend i{background:transparent!important;border-color:#fff}
+.shell.blueprint .layout-metrics>span{background:#082f60;border-color:#477eaf}
+.shell.blueprint .layout-metrics small,.shell.blueprint .layout-metrics b{color:#fff}
+.shell.blueprint .board-parameters{border-top-color:#2b659c}
+.shell.blueprint .boardinfo b,.shell.blueprint .jointstatus>span{color:#fff}
+.shell.blueprint .progress-track{background:#164f86}
+.shell.blueprint .progress-track i{background:#fff}
+.shell.blueprint .purchase-panel,.shell.blueprint .purchase-grid>div{background:#082f60;border-color:#477eaf}
+.shell.blueprint .purchase-grid small,.shell.blueprint .purchase-panel>p{color:#c2d9f0}
+.shell.blueprint .purchase-grid b{color:#fff}
+.shell.blueprint footer{color:#c2d9f0}
+.shell.blueprint .cutmap-row{background:#082f60;border-color:#477eaf}
+.shell.blueprint .cutmap-row>b,.shell.blueprint .cutmap-row>small{color:#fff}
+.shell.blueprint .cutmap-svg{background:#07366d;border-color:#fff}
+.shell.blueprint .print-board-svg{background-color:#07366d;background-image:linear-gradient(rgba(194,222,248,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(194,222,248,.12) 1px,transparent 1px)}
+.shell.blueprint .print-board-svg polygon{fill:#07366d!important;stroke:#fff!important}
+.shell.blueprint .print-board-svg text{fill:#fff!important;stroke:#07366d!important}
+.shell.blueprint .theme-select{background:#082f60!important;border-color:#6b9bc8!important;color:#fff!important}
