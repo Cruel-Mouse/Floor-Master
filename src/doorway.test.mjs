@@ -125,3 +125,34 @@ test("union coverage is invariant to duplicate polygons", () => {
   const room=[{x:10,y:10},{x:90,y:10},{x:90,y:90},{x:10,y:90}];
   assert.equal(polygonUnionRectangleIntersectionArea([room,room],rect),6400);
 });
+
+
+test("union coverage handles rotated polygons without changing their area", () => {
+  const rect=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];
+  const angle=Math.PI/4,c=Math.cos(angle),s=Math.sin(angle);
+  const square=[[-10,-10],[10,-10],[10,10],[-10,10]].map(([x,y])=>({
+    x:50+x*c-y*s,y:50+x*s+y*c
+  }));
+  assert.ok(Math.abs(polygonUnionRectangleIntersectionArea([square,square],rect)-400)<1e-6);
+});
+
+test("union coverage adds disjoint floor regions and clips to board bounds", () => {
+  const rect=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];
+  const left=[{x:-20,y:10},{x:30,y:10},{x:30,y:90},{x:-20,y:90}];
+  const right=[{x:70,y:20},{x:120,y:20},{x:120,y:80},{x:70,y:80}];
+  assert.equal(polygonUnionRectangleIntersectionArea([left,right],rect),4800);
+});
+
+test("union coverage handles concave polygons and overlapping fragments", () => {
+  const rect=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];
+  const concave=[{x:0,y:0},{x:60,y:0},{x:60,y:30},{x:30,y:30},{x:30,y:100},{x:0,y:100}];
+  const overlap=[{x:20,y:20},{x:80,y:20},{x:80,y:80},{x:20,y:80}];
+  // Concave area 3900; overlap contributes only the part outside it (2700).
+  assert.equal(polygonUnionRectangleIntersectionArea([concave,overlap],rect),7500);
+});
+
+test("union coverage never exceeds the clipped board area", () => {
+  const rect=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];
+  const full=[{x:-100,y:-100},{x:200,y:-100},{x:200,y:200},{x:-100,y:200}];
+  assert.equal(polygonUnionRectangleIntersectionArea([full,full,full],rect),10000);
+});
