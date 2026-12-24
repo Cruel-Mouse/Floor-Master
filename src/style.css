@@ -98,3 +98,14 @@
 .shell.dark .purchase-grid>div{background:#20332f}
 .shell.dark .purchase-grid small,.shell.dark .purchase-panel>p{color:#aab9b8}
 .shell.dark .purchase-grid b{color:#80c8b0}
+
+/* FloorMaster 1.6 — board layout metrics and legible centered labels */
+.layout-metrics{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.layout-metrics>span{display:flex;flex-direction:column;gap:3px;min-width:76px;padding:6px 9px;border:1px solid #e3eae7;border-radius:7px;background:#f6f9f8}
+.layout-metrics small{font-size:9px;color:#7a8988;white-space:nowrap}
+.layout-metrics b{font-size:13px;color:#286e5d;white-space:nowrap}
+.canvas svg text.board-number{stroke:none!important;paint-order:normal!important;dominant-baseline:middle}
+.shell.dark .layout-metrics>span{background:#20332f;border-color:#3a514a}
+.shell.dark .layout-metrics small{color:#aab9b8}
+.shell.dark .layout-metrics b{color:#80c8b0}
+@media(max-width:900px){.layout-metrics{margin-left:0;width:100%;gap:5px}.layout-metrics>span{flex:1;min-width:65px}}
