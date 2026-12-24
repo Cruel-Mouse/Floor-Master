@@ -231,3 +231,20 @@
 .shell.blueprint .canvas svg polygon.board-piece-b+text{fill:#fff!important}
 
 .mode-cycle .blueprint-mode-icon{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;font-size:13px;font-weight:800;letter-spacing:.7px;line-height:1;text-align:center;border:1.5px solid currentColor;border-radius:5px;box-sizing:border-box}
+
+
+/* Engineering drawing controls and annotation hierarchy */
+.drawing-options{display:grid;grid-template-columns:1fr;gap:7px;padding:10px 11px;margin:8px 0;border:1px solid var(--panel-border,#d7dedf);border-radius:9px;background:rgba(120,145,150,.045)}
+.drawing-options .check{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;line-height:1.35}
+.drawing-options .check input{flex:0 0 auto;margin:0}
+.room-dimensions text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.room-dimensions .overall-dimensions text{font-size:11px;letter-spacing:.1px}
+.room-dimensions .overall-dimensions line{vector-effect:non-scaling-stroke}
+.room-dimensions .overall-dimensions path{vector-effect:non-scaling-stroke}
+.shell.blueprint .drawing-options{background:#082f60;border-color:#477eaf}
+.shell.blueprint .drawing-options .check{color:#eaf5ff}
+.shell.blueprint .room-dimensions line,.shell.blueprint .room-dimensions path{stroke:#d9edff}
+.shell.blueprint .room-dimensions .overall-dimensions path{fill:#d9edff}
+.shell.dark .drawing-options{background:#1b2c34;border-color:#40545c}
+.shell.dark .drawing-options .check{color:#e4ecee}
+.shell.dark .room-dimensions line,.shell.dark .room-dimensions path{stroke:#c3d0d5}
