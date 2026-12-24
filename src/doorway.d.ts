@@ -2,6 +2,7 @@ export type DoorwayPoint = { x: number; y: number };
 export type DoorwayRoom = {
   id: string;
   points: DoorwayPoint[];
+  wallThicknesses?: number[];
   doors?: { wall: number; offset: number; width: number }[];
 };
 export function doorwayBridgePolygons(rooms: DoorwayRoom[]): DoorwayPoint[][];
