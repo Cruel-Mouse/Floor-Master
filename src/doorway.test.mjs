@@ -140,7 +140,7 @@ test("union coverage adds disjoint floor regions and clips to board bounds", () 
   const rect=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];
   const left=[{x:-20,y:10},{x:30,y:10},{x:30,y:90},{x:-20,y:90}];
   const right=[{x:70,y:20},{x:120,y:20},{x:120,y:80},{x:70,y:80}];
-  assert.equal(polygonUnionRectangleIntersectionArea([left,right],rect),4800);
+  assert.equal(polygonUnionRectangleIntersectionArea([left,right],rect),4200);
 });
 
 test("union coverage handles concave polygons and overlapping fragments", () => {
@@ -148,7 +148,7 @@ test("union coverage handles concave polygons and overlapping fragments", () => 
   const concave=[{x:0,y:0},{x:60,y:0},{x:60,y:30},{x:30,y:30},{x:30,y:100},{x:0,y:100}];
   const overlap=[{x:20,y:20},{x:80,y:20},{x:80,y:80},{x:20,y:80}];
   // Concave area 3900; overlap contributes only the part outside it (2700).
-  assert.equal(polygonUnionRectangleIntersectionArea([concave,overlap],rect),7500);
+  assert.equal(polygonUnionRectangleIntersectionArea([concave,overlap],rect),6600);
 });
 
 test("union coverage never exceeds the clipped board area", () => {
