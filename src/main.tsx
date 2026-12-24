@@ -294,11 +294,20 @@ function App(){
       const color=visualMode==='blueprint'?'#dcebf4':visualMode==='night'?'#d6a56c':'#51483e';
       return <g key={'board-wall-'+r.id+'-'+i}>{(doors.length?segments:[[0,len]]).map(([from,to],segmentIndex)=>{
         if(to-from<1e-4)return null;
-        const a=view({x:p.x+normal.x*shift+dx/len*from,y:p.y+normal.y*shift+dy/len*from});
-        const b=view({x:p.x+normal.x*shift+dx/len*to,y:p.y+normal.y*shift+dy/len*to});
+        if(thickness>0){
+          // Paint the complete physical wall footprint over the board layer.
+          // A centreline stroke can leave plank fill visible at its edges,
+          // making a board appear to pass through a solid wall.
+          const outerA=view({x:p.x+dx/len*from,y:p.y+dy/len*from});
+          const outerB=view({x:p.x+dx/len*to,y:p.y+dy/len*to});
+          const innerA=view({x:p.x+normal.x*thickness+dx/len*from,y:p.y+normal.y*thickness+dy/len*from});
+          const innerB=view({x:p.x+normal.x*thickness+dx/len*to,y:p.y+normal.y*thickness+dy/len*to});
+          return <polygon key={segmentIndex} points={`${outerA.x},${outerA.y} ${outerB.x},${outerB.y} ${innerB.x},${innerB.y} ${innerA.x},${innerA.y}`} fill={color} stroke={color} strokeWidth="0.5"/>;
+        }
+        const a=view({x:p.x+dx/len*from,y:p.y+dy/len*from});
+        const b=view({x:p.x+dx/len*to,y:p.y+dy/len*to});
         return <line key={segmentIndex} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-          stroke={color} strokeWidth={thickness>0?Math.max(2,thickness*scale):2.4}
-          strokeLinecap="butt" vectorEffect="none"/>;
+          stroke={color} strokeWidth="2.4" strokeLinecap="butt" vectorEffect="none"/>;
       })}</g>;
     })}</g>)}</g>}
     {showWalls&&rooms.flatMap(r=>r.points.map((p,i)=>{const q=r.points[(i+1)%r.points.length],v=view(p),w=view(q),active=hoveredWall?.roomId===r.id&&hoveredWall.wall===i;return <line key={'wall-hit-'+r.id+'-'+i} x1={v.x} y1={v.y} x2={w.x} y2={w.y} stroke={doorPlacement?(active?'#e1a34c':'#75a99c'):'transparent'} strokeWidth={doorPlacement?(active?12:7):1} opacity={doorPlacement?(active?0.9:0.38):0} style={{cursor:doorPlacement?'pointer':'default',pointerEvents:doorPlacement?'stroke':'none'}} onPointerEnter={()=>doorPlacement&&setHoveredWall({roomId:r.id,wall:i})} onPointerLeave={()=>setHoveredWall(null)} onClick={()=>{if(doorPlacement){setSelected(r.id);setSelectedWall(i);const wallLength=Math.hypot(q.x-p.x,q.y-p.y);setDoorOffset(Math.max(0,Math.round((wallLength-Math.min(Number(doorWidth)||800,wallLength))/2)));setDoorDialog({roomId:r.id,wall:i})}}}/> }))}{showWalls&&rooms.flatMap(r=>r.doors.map(d=>{const line=doorLine(r,d);if(!line)return null;const a=r.points[d.wall],b=r.points[(d.wall+1)%r.points.length],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,orientation=r.points.reduce((sum,pt,j)=>{const next=r.points[(j+1)%r.points.length];return sum+pt.x*next.y-next.x*pt.y},0)>=0?1:-1,normal={x:orientation>0?-dy/len:dy/len,y:orientation>0?dx/len:-dx/len},thickness=Math.max(0,r.wallThicknesses?.[d.wall]??0),shift=thickness/2,doorPoint=(p:Pt)=>view(p),makeJamb=(point:Pt)=>{const center={x:point.x+normal.x*shift,y:point.y+normal.y*shift},half=Math.max(1,thickness/2);return [doorPoint({x:center.x-normal.x*half,y:center.y-normal.y*half}),doorPoint({x:center.x+normal.x*half,y:center.y+normal.y*half})] as Pt[]},j1=makeJamb(line[0]),j2=makeJamb(line[1]),doorColor=visualMode==='blueprint'?'#ffffff':visualMode==='night'?'#e1a34c':'#986d3c';return <g key={d.id}><line x1={j1[0].x} y1={j1[0].y} x2={j1[1].x} y2={j1[1].y} stroke={doorColor} strokeWidth="2.4"/><line x1={j2[0].x} y1={j2[0].y} x2={j2[1].x} y2={j2[1].y} stroke={doorColor} strokeWidth="2.4"/><line x1={view(line[0]).x} y1={view(line[0]).y} x2={view(line[1]).x} y2={view(line[1]).y} stroke="transparent" strokeWidth="12" style={{cursor:'grab',touchAction:'none'}} onPointerDown={e=>startDoorDrag(e,r.id,d.id)}/></g>}))}
