@@ -257,3 +257,22 @@
 .snowflake{position:absolute;top:-24px;display:block;width:.55em;height:.55em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 35%,rgba(225,246,255,.92) 58%,rgba(180,220,245,.5) 100%);box-shadow:0 0 5px rgba(210,240,255,.65);animation:snow-fall linear infinite;will-change:transform}
 @keyframes snow-fall{0%{transform:translate3d(0,-3vh,0) rotate(0deg)}25%{transform:translate3d(18px,27vh,0) rotate(90deg)}50%{transform:translate3d(-14px,55vh,0) rotate(180deg)}75%{transform:translate3d(20px,82vh,0) rotate(270deg)}100%{transform:translate3d(-8px,108vh,0) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.snowflake{animation-duration:45s!important}}
+
+
+/* FloorMaster 001.01.15 — compact single-line controls */
+.header-clock{font-size:11px;color:#c4d2d6;white-space:nowrap;font-variant-numeric:tabular-nums;margin-left:4px}
+.headright{gap:8px;flex-wrap:nowrap;min-width:0}
+.brand-with-name{min-width:195px;flex:0 0 auto}
+.headright .primary{padding:8px 10px;font-size:11px}
+.canvasheading{flex-wrap:nowrap;min-width:0}
+.plan-navigation{flex:0 0 auto;margin-left:auto}
+.plan-navigation .nav-actions{margin:0;flex-direction:row;align-items:center}
+.plan-navigation .nav-row{display:flex;align-items:center;gap:5px;flex-wrap:nowrap}
+.plan-navigation .nav-row .outline{min-width:34px;height:32px;padding:5px 9px;white-space:nowrap}
+.plan-navigation .nav-row small{min-width:38px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.board-parameters{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;align-items:end;overflow-x:auto;padding-top:8px}
+.board-parameters label{font-size:9px;line-height:1.2;gap:3px;white-space:normal}
+.board-parameters input:not([type=range]){height:31px;padding:5px 6px;font-size:11px}
+@media(max-width:1250px){.headright{gap:5px}.brand-with-name{min-width:170px}.headright .primary{padding:7px 8px;font-size:10px}.header-clock{font-size:10px}}
+@media(max-width:1050px){.header-clock{display:none}.board-parameters{grid-template-columns:repeat(8,minmax(76px,1fr))}.canvasheading{flex-wrap:wrap}.plan-navigation{margin-left:auto}}
+@media(max-width:760px){.headright{flex-wrap:wrap}.board-parameters{grid-template-columns:repeat(8,minmax(82px,1fr))}.canvasheading{align-items:center}.plan-navigation{width:auto}.plan-navigation .nav-row{flex-wrap:nowrap}}
