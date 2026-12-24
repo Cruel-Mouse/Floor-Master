@@ -96,7 +96,23 @@ export function doorWallInsets(rooms, room, tolerance = 0.5) {
     const isDoorWall = rooms.some(owner => (owner.doors ?? []).some(door => {
       const p = owner.points[door.wall];
       const q = owner.points[(door.wall + 1) % owner.points.length];
-      return !!p && !!q && overlapsOnSameLine(a, b, p, q);
+      if (!p || !q || !overlapsOnSameLine(a, b, p, q)) return false;
+      const dx=q.x-p.x, dy=q.y-p.y, length=Math.hypot(dx,dy);
+      if (length <= 1e-9) return false;
+      const ux=dx/length, uy=dy/length;
+      // A door only opens a wall shared with another room across a real gap.
+      return rooms.some(other => other.id !== owner.id && other.points.some((c,index) => {
+        const d=other.points[(index+1)%other.points.length];
+        const ex=d.x-c.x, ey=d.y-c.y, edgeLength=Math.hypot(ex,ey);
+        if (edgeLength <= 1e-9) return false;
+        if (ux*(ex/edgeLength)+uy*(ey/edgeLength) > -0.999999) return false;
+        const distance=Math.abs(dx*(c.y-p.y)-dy*(c.x-p.x))/length;
+        if (distance <= tolerance) return false;
+        const project=v=>(v.x-p.x)*ux+(v.y-p.y)*uy;
+        const lo=Math.max(0,Math.min(project(c),project(d)));
+        const hi=Math.min(length,Math.max(project(c),project(d)));
+        return hi-lo > tolerance;
+      }));
     }));
     if (isDoorWall) values[i] = 0;
   }
