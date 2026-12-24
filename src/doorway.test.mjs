@@ -44,7 +44,7 @@ test("clips a doorway to the overlapping part of the opposite room boundary", ()
 });
 
 
-import { doorWallInsets } from "./doorway.js";
+import { doorWallInsets, doorwayBridgeArea } from "./doorway.js";
 
 const rotateRoom = (room, degrees) => {
   const angle = degrees * Math.PI / 180;
@@ -72,4 +72,23 @@ test("removes inset when adjacent wall segments partially overlap", () => {
   const a = rotateRoom(roomA, 45);
   const partial = rotateRoom({...roomB, points:roomB.points.map((p,i)=>i===0?{...p,y:450}:i===3?{...p,y:450}:p)}, 45);
   assert.equal(doorWallInsets([a,partial], a)[1], 0);
+});
+
+
+test("counts only the actual doorway bridge area inside a board", () => {
+  const board = [{x:950,y:350},{x:1050,y:350},{x:1050,y:650},{x:950,y:650}];
+  assert.equal(doorwayBridgeArea([roomA,roomB],board),20000);
+});
+
+test("does not grant a clean board for a plank crossing a solid wall beside the doorway", () => {
+  const besideDoor = [{x:950,y:50},{x:1050,y:50},{x:1050,y:350},{x:950,y:350}];
+  assert.equal(doorwayBridgeArea([roomA,roomB],besideDoor),0);
+});
+
+test("doorway bridge area remains correct after rotating the complete plan", () => {
+  const a=rotateRoom(roomA,45), b=rotateRoom(roomB,45);
+  const angle=45*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+  const rotate=p=>({x:p.x*c-p.y*s,y:p.x*s+p.y*c});
+  const board=[{x:950,y:350},{x:1050,y:350},{x:1050,y:650},{x:950,y:650}].map(rotate);
+  assert.ok(Math.abs(doorwayBridgeArea([a,b],board)-20000)<1e-5);
 });
