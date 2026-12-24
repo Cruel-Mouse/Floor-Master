@@ -15,3 +15,8 @@ export function doorwayBridgeArea(
   rooms: DoorwayRoom[],
   rectangle: DoorwayPoint[]
 ): number;
+
+export function polygonUnionRectangleIntersectionArea(
+  polygons: DoorwayPoint[][],
+  rectangle: DoorwayPoint[]
+): number;
