@@ -169,6 +169,12 @@ export function optimizeOrigin(input: {
 
 export type IntersectionMetrics = { area: number; minX: number; maxX: number; minY: number; maxY: number };
 
+/** Returns the exact non-overlapping polygon fragments formed by clipping a room to a board rectangle. */
+export function intersectionPolygonsWithRectangle(room: GeometryPoint[], rectangle: GeometryPoint[]): GeometryPoint[][] {
+  if (room.length < 3 || rectangle.length !== 4) return [];
+  return triangulate(room).map(triangle => clipTriangleToRect(triangle, rectangle)).filter(poly => poly.length >= 3 && polygonArea(poly) > EPS);
+}
+
 /** Intersection area and axis-aligned bounds in the board's rotated coordinate system. */
 export function intersectionMetricsWithRectangle(room: GeometryPoint[], rectangle: GeometryPoint[]): IntersectionMetrics {
   const triangles = triangulate(room);
