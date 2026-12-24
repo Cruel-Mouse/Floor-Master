@@ -47,7 +47,7 @@
 .shell.dark .roomitem{background:#1b292e;border-color:#34464d;color:#e5ecee}
 .shell.dark .roomitem.sel{background:#203b36;border-color:#3b8875}
 .shell.dark .canvas{background-color:#182329;background-image:linear-gradient(#2a383e 1px,transparent 1px),linear-gradient(90deg,#2a383e 1px,transparent 1px);border-color:#34434a}
-.shell.dark .canvas svg text{paint-order:stroke;stroke:#182329;stroke-width:2px}
+.shell.dark .canvas svg text{stroke:none!important;stroke-width:0!important;paint-order:normal;font-weight:500!important}
 .shell.dark footer{color:#819197}
 .shell.dark .tablewrap{border-color:#3a4a51}
 .shell.dark table{color:#e2eaec}
@@ -58,3 +58,15 @@
 .shell.dark .board-parameters label{color:#aebdc1}
 .shell.dark .legend{color:#c6d1d4}
 @media(max-width:1100px){.theme-toggle span{display:none}.theme-toggle{width:36px;height:36px;padding:8px}}
+
+/* Professional stock-board cutting map */
+.cutmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-top:10px}
+.cutmap-row{min-width:0;padding:10px;border:1px solid #dfe7e3;border-radius:8px;background:#fbfcfb;display:flex;flex-direction:column;gap:7px}
+.cutmap-row>b{font-size:11px;color:#314640}
+.cutmap-row>small{font-size:10px;line-height:1.45;color:#65736e}
+.cutmap-svg{display:block;width:100%;height:auto;max-height:180px;background:#f3eee5;border:1px solid #c9c1b4;border-radius:5px}
+.shell.dark .cutmap-row{background:#17242a;border-color:#3a4b52}
+.shell.dark .cutmap-row>b{color:#d7e3e1}
+.shell.dark .cutmap-row>small{color:#aab9b8}
+.shell.dark .cutmap-svg{background:#f3eee5}
+@media print{.cutmap{grid-template-columns:repeat(2,minmax(0,1fr));break-inside:avoid}.cutmap-row{break-inside:avoid;page-break-inside:avoid}.cutmap-svg{max-height:125px}}
