@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Plus, Trash2, RotateCcw, WandSparkles, Download, MoveLeft, MoveRight, MoveUp, MoveDown, DoorOpen, Save, Upload, Printer, FileDown, MousePointer2, Undo2, Redo2, Moon, Sun, Maximize2, Minimize2 } from 'lucide-react';
 import './style.css';
 import { stableBoardKey, layoutFingerprint, spreadsheetXml } from './production';
-import { doorwayBridgePolygons, doorWallInsets } from './doorway.js';
+import { doorwayBridgePolygons, polygonRectangleIntersectionArea, doorWallInsets } from './doorway.js';
 import { intersectionMetricsWithRectangle, intersectionPolygonsWithRectangle, polygonArea, roomFloorPolygons, roomFloorArea, optimizeOrigin, type Point } from './geometry';
 
 type Pt=Point;
@@ -122,6 +122,7 @@ function App(){
  const unrot=(p:Pt):Pt=>({x:center.x+(p.x-center.x)*c-(p.y-center.y)*s,y:center.y+(p.x-center.x)*s+(p.y-center.y)*c});
  const local=rooms.map(r=>({...r,points:r.points.map(rot)}));
  const floorInsets=(r:Room)=>doorWallInsets(local,r);
+ const localDoorwayBridges=doorwayBridgePolygons(local);
  const b=local.flatMap(r=>r.points),lx=Math.min(...b.map(p=>p.x)),hx=Math.max(...b.map(p=>p.x)),ly=Math.min(...b.map(p=>p.y)),hy=Math.max(...b.map(p=>p.y));
  const displayPoints=rooms.flatMap(r=>r.points);
  const dx0=Math.min(...displayPoints.map(p=>p.x)),dx1=Math.max(...displayPoints.map(p=>p.x));
@@ -144,21 +145,19 @@ function App(){
    ];
    for(const [type,pts] of shapes){
     const boardArea=L*W;
-    // A plank that crosses a real doorway is one continuous physical plank,
-    // even though its visible floor area is clipped into separate room regions.
-    const bx0=Math.min(...pts.map(p=>p.x)),bx1=Math.max(...pts.map(p=>p.x));
-    const by0=Math.min(...pts.map(p=>p.y)),by1=Math.max(...pts.map(p=>p.y));
-    const crossesDoor=local.some(room=>room.doors.some(d=>{
-     const a=room.points[d.wall],b=room.points[(d.wall+1)%room.points.length];
-     const len=Math.hypot(b.x-a.x,b.y-a.y)||1,ux=(b.x-a.x)/len,uy=(b.y-a.y)/len;
-     const x1=a.x+ux*d.offset,y1=a.y+uy*d.offset,x2=x1+ux*d.width,y2=y1+uy*d.width;
-     return Math.max(x1,x2)>=bx0-0.01&&Math.min(x1,x2)<=bx1+0.01&&Math.max(y1,y2)>=by0-0.01&&Math.min(y1,y2)<=by1+0.01;
-    }));
-    const totalCoveredAcrossRooms=crossesDoor?local.reduce((sum,room)=>{
-     const m=intersectionMetricsWithRectangle(room.points,pts,room.wallThicknesses);
+    // A board is physically whole across rooms only when the room-floor
+    // fragments PLUS a real doorway bridge cover its entire footprint.
+    // Bounding-box proximity to a door is not sufficient: solid wall area
+    // must remain excluded from the coverage calculation.
+    const bridgeArea=localDoorwayBridges.reduce(
+     (sum,bridge)=>sum+polygonRectangleIntersectionArea(bridge,pts),0
+    );
+    const totalCoveredAcrossRooms=local.reduce((sum,room)=>{
+     const m=intersectionMetricsWithRectangle(room.points,pts,floorInsets(room));
      return sum+Math.max(0,m.area);
-    },0):0;
-    const physicallyWholeAtDoor=crossesDoor&&totalCoveredAcrossRooms>=boardArea-Math.max(1,boardArea*1e-6);
+    },0)+bridgeArea;
+    const physicallyWholeAtDoor=bridgeArea>Math.max(1,boardArea*1e-8)&&
+     totalCoveredAcrossRooms>=boardArea-Math.max(1,boardArea*1e-6);
     for(const r of local){
      const metrics=intersectionMetricsWithRectangle(r.points,pts,floorInsets(r));
      if(metrics.area<=Math.max(1,boardArea*1e-8))continue;
