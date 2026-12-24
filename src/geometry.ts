@@ -201,6 +201,14 @@ export function optimizeOrigin(input: {
 }
 
 
+export function roomFloorPolygons(points: GeometryPoint[], wallThicknesses: number[] = []): GeometryPoint[][] {
+  return triangulateFloor(points, wallThicknesses);
+}
+
+export function roomFloorArea(points: GeometryPoint[], wallThicknesses: number[] = []): number {
+  return triangulateFloor(points, wallThicknesses).reduce((sum, poly) => sum + polygonArea(poly), 0);
+}
+
 export type IntersectionMetrics = { area: number; minX: number; maxX: number; minY: number; maxY: number };
 
 /** Returns the exact non-overlapping polygon fragments formed by clipping a room to a board rectangle. */
