@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { doorwayBridgePolygons } from "./doorway.js";
+import { doorwayBridgePolygons, polygonUnionRectangleIntersectionArea } from "./doorway.js";
 
 const roomA = {
   id: "a",
@@ -94,4 +94,34 @@ test("does not extend the bridge along the solid part of a thick shared wall", (
   const ys=bridge.map(p=>p.y);
   assert.ok(Math.min(...ys)>=400-1e-6);
   assert.ok(Math.max(...ys)<=600+1e-6);
+});
+
+
+test("union coverage does not double-count overlapping room fragments", () => {
+  const rect=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];
+  const left=[{x:0,y:0},{x:60,y:0},{x:60,y:100},{x:0,y:100}];
+  const right=[{x:40,y:0},{x:100,y:0},{x:100,y:100},{x:40,y:100}];
+  assert.equal(polygonUnionRectangleIntersectionArea([left,right],rect),10000);
+});
+
+test("union coverage includes a doorway bridge without counting its overlap twice", () => {
+  const rect=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];
+  const roomA=[{x:0,y:0},{x:45,y:0},{x:45,y:100},{x:0,y:100}];
+  const roomB=[{x:55,y:0},{x:100,y:0},{x:100,y:100},{x:55,y:100}];
+  const bridge=[{x:40,y:0},{x:60,y:0},{x:60,y:100},{x:40,y:100}];
+  assert.equal(polygonUnionRectangleIntersectionArea([roomA,roomB,bridge],rect),10000);
+});
+
+test("union coverage respects uncovered solid-wall gaps", () => {
+  const rect=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];
+  const roomA=[{x:0,y:0},{x:45,y:0},{x:45,y:100},{x:0,y:100}];
+  const roomB=[{x:55,y:0},{x:100,y:0},{x:100,y:100},{x:55,y:100}];
+  const shortBridge=[{x:45,y:20},{x:55,y:20},{x:55,y:80},{x:45,y:80}];
+  assert.equal(polygonUnionRectangleIntersectionArea([roomA,roomB,shortBridge],rect),9600);
+});
+
+test("union coverage is invariant to duplicate polygons", () => {
+  const rect=[{x:0,y:0},{x:100,y:0},{x:100,y:100},{x:0,y:100}];
+  const room=[{x:10,y:10},{x:90,y:10},{x:90,y:90},{x:10,y:90}];
+  assert.equal(polygonUnionRectangleIntersectionArea([room,room],rect),6400);
 });
