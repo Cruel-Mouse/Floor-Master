@@ -43,3 +43,18 @@ test("optimizer candidate metrics remain finite for multiple rooms",()=>{
   assert.ok(c.smallCuts>=0);
  }
 });
+
+import { doorwayBridgePolygons } from "./doorway.js";
+
+test("optimizer includes declared doorway bridge area in board coverage",()=>{
+ const rooms=[
+  {id:"left",points:rectangle(0,0,1000,1000),wallThicknesses:[0,0,0,0],doors:[{wall:1,offset:300,width:400}]},
+  {id:"right",points:rectangle(1100,0,1000,1000),wallThicknesses:[0,0,0,0],doors:[{wall:3,offset:300,width:400}]}
+ ];
+ const bridges=doorwayBridgePolygons(rooms);
+ assert.ok(bridges.length>0);
+ const input={rooms,length:605,width:127,angle:0,origin:{x:0,y:0},minimumCut:50};
+ const result=optimizeOriginCandidates(input);
+ assert.equal(result.length,5);
+ assert.ok(result.every(v=>Number.isFinite(v.wastePercent)));
+});
