@@ -86,7 +86,7 @@ export function nestConvexPolygons({parts,stockWidth,stockHeight,kerf=0,minimumR
   const queue=[...valid].sort((a,b)=>area(b.points)-area(a.points)||String(a.id).localeCompare(String(b.id)));
   const stocks=[],assignments=[],remnants=[];let stockId=0;
   const stockPoly=[{x:0,y:0},{x:stockWidth,y:0},{x:stockWidth,y:stockHeight},{x:0,y:stockHeight}];
-  const safeStockPoly=kerf>0?offsetConvex(stockPoly,-kerf/2):stockPoly;
+  const safeStockPoly=stockPoly;
   const freeByType=new Map();
   for(const part of queue){
     const type=part.type??'A';let placed=null,selectedCell=-1,selectedFree=null;
