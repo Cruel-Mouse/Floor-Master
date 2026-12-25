@@ -34,13 +34,15 @@ export function doorwayBridgePolygons(rooms) {
       for(const other of rooms) {
         if(other.id===room.id) continue;
         const otherOrientation=signedArea(other.points)>=0?1:-1;
-        const parallelEdges=[];
+        const parallelEdges=[];let coincidentBoundary=false;
         for(let edge=0;edge<other.points.length;edge++){
           const c=other.points[edge],d=other.points[(edge+1)%other.points.length],ex=d.x-c.x,ey=d.y-c.y,edgeLength=Math.hypot(ex,ey);
           if(edgeLength<=EPS)continue;
           const otherUnit={x:ex/edgeLength,y:ey/edgeLength},alignment=unit.x*otherUnit.x+unit.y*otherUnit.y;
           if(Math.abs(alignment)<0.999999)continue;
           const distance=Math.abs(dx*(c.y-a.y)-dy*(c.x-a.x))/length;
+          const cp=(c.x-a.x)*unit.x+(c.y-a.y)*unit.y,dp=(d.x-a.x)*unit.x+(d.y-a.y)*unit.y;
+          if(distance<EPS&&Math.min(end,Math.max(cp,dp))-Math.max(start,Math.min(cp,dp))>EPS){coincidentBoundary=true;break;}
           if(distance<EPS)continue;
           parallelEdges.push({edge,distance});
         }
@@ -48,7 +50,7 @@ export function doorwayBridgePolygons(rooms) {
         // opposing side of this doorway. Without this, a rectangular room's
         // far wall is also mistaken for an adjacent wall and creates a
         // second, fictitious bridge across the whole room.
-        if(!parallelEdges.length)continue;
+        if(coincidentBoundary||!parallelEdges.length)continue;
         const nearestDistance=Math.min(...parallelEdges.map(item=>item.distance));
         for(const {edge,distance} of parallelEdges) {
           if(distance>nearestDistance+EPS)continue;
