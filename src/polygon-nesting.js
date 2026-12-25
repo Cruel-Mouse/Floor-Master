@@ -86,15 +86,15 @@ export function nestConvexPolygons({parts,stockWidth,stockHeight,kerf=0,minimumR
   const queue=[...valid].sort((a,b)=>area(b.points)-area(a.points)||String(a.id).localeCompare(String(b.id)));
   const stocks=[],assignments=[],remnants=[];let stockId=0;
   const stockPoly=[{x:0,y:0},{x:stockWidth,y:0},{x:stockWidth,y:stockHeight},{x:0,y:stockHeight}];
-  const safeStockPoly=stockPoly;
+  const safeStockPoly=kerf>0?offsetConvex(stockPoly,-kerf/2):stockPoly;
   const freeByType=new Map();
   for(const part of queue){
     const type=part.type??'A';let placed=null,selectedCell=-1,selectedFree=null;
     const free=freeByType.get(type)??[];
     const tryCells=(cells,fromRemnant)=>{
       for(let ci=0;ci<cells.length;ci++)for(const candidate of candidatePlacements(cells[ci].poly,part.points)){
-        const occupied=offsetConvex(candidate.points,kerf/2);
-        if(!occupied.length||!containsConvex(cells[ci].poly,occupied))continue;
+        const occupied=candidate.points;
+        if(!containsConvex(cells[ci].poly,occupied))continue;
         const bounds=occupied.reduce((v,p)=>({minX:Math.min(v.minX,p.x),minY:Math.min(v.minY,p.y),maxX:Math.max(v.maxX,p.x),maxY:Math.max(v.maxY,p.y)}),{minX:Infinity,minY:Infinity,maxX:-Infinity,maxY:-Infinity});
         const score=bounds.minY*1e6+bounds.minX*1e3-area(cells[ci].poly)*1e-6;
         if(!placed||score<placed.score)placed={...candidate,occupied,score,fromRemnant,stockId:cells[ci].stockId};
