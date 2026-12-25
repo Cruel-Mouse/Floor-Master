@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Plus, Trash2, RotateCcw, WandSparkles, Download, MoveLeft, MoveRight, MoveUp, MoveDown, DoorOpen, Save, Upload, Printer, FileDown, MousePointer2, Undo2, Redo2, Moon, Sun, Snowflake, Maximize2, Minimize2 } from 'lucide-react';
 import './style.css';
 import { stableBoardKey, layoutFingerprint, spreadsheetXml } from './production';
+import { nestConvexPolygonGroups } from './polygon-nesting.js';
 import { doorwayBridgePolygons, polygonRectangleIntersectionArea, polygonUnionRectangleIntersectionArea, validateDoorwayGeometry } from './doorway.js';
 import { intersectionMetricsWithRectangle, intersectionPolygonsWithRectangle, polygonArea, roomFloorPolygons, roomFloorArea, optimizeOriginCandidates, type Point } from './geometry';
 
@@ -11,42 +12,59 @@ type Door={id:string;wall:number;offset:number;width:number};
 type RoomFeature={id:string;label:string;vertices:Pt[]};
 type Room={id:string;name:string;points:Pt[];doors:Door[];wallThicknesses?:number[];features?:RoomFeature[]};
 type Board={id:number;roomId:string;roomName:string;stableKey:string;type:'A'|'B';pts:Pt[];contours:Pt[][];cx:number;cy:number;cut:boolean;area:number;smallCut:boolean;minDimension:number;bboxWidth:number;bboxHeight:number};
-type CutAssignment={pieceId:number;sequence:number;type:'A'|'B';stockId:number;sourceKey:string;fromRemnant:false;width:number;height:number;x:number;y:number;room:string;trueArea:number;contours:Pt[][]};
-type CutRemnant={id:number;stockId:number;type:'A'|'B';x:number;y:number;width:number;height:number};
+type CutAssignment={pieceId:number;sequence:number;type:'A'|'B';stockId:number;sourceKey:string;fromRemnant:boolean;width:number;height:number;x:number;y:number;room:string;trueArea:number;contours:Pt[][]};
+type CutRemnant={id:number;stockId:number;type:'A'|'B';x:number;y:number;width:number;height:number;points:Pt[];area:number};
 type CutStock={id:number;type:'A'|'B';width:number;height:number;pieceIds:number[]};
 type CutPlan={assignments:CutAssignment[];stocks:CutStock[];remnants:CutRemnant[];reusableArea:number;scrapArea:number;stockArea:number;usedArea:number;boardsPerPack:number;packs:number};
 function buildCutPlan(pieces:Board[],length:number,width:number,minimumCut:number,packArea:number,kerf:number,reservePercent:number,roomArea:number,boardsPerPack:number):CutPlan{
- // A layout plank is the physical source blank. All room fragments cut from
- // the same A/B pattern cell stay attached to that one blank.
- const grouped=new Map<string,Board[]>();
- const keyOf=(p:Board)=>p.type+'-'+p.pts.map(v=>Math.round(v.x*1000)/1000+','+Math.round(v.y*1000)/1000).sort().join('|');
- for(const piece of pieces){const key=keyOf(piece),group=grouped.get(key)??[];group.push(piece);grouped.set(key,group);}
- const stocks:CutStock[]=[],assignments:CutAssignment[]=[];
- let usedArea=0,stockId=0;
- const ordered=[...grouped.entries()].sort((a,b)=>Math.min(...a[1].map(p=>p.id))-Math.min(...b[1].map(p=>p.id)));
- for(const [sourceKey,fragments] of ordered){
-  const first=fragments[0],id=++stockId;
-  const stockWidth=first.type==='A'?length:width,stockHeight=first.type==='A'?width:length;
-  stocks.push({id,type:first.type,width:stockWidth,height:stockHeight,pieceIds:fragments.map(p=>p.id)});
+ const groups=new Map<string,Board[]>();
+ const sourceKey=(p:Board)=>p.type+'-'+p.pts.map(v=>Math.round(v.x*1000)/1000+','+Math.round(v.y*1000)/1000).sort().join('|');
+ for(const piece of pieces){const key=sourceKey(piece),group=groups.get(key)??[];group.push(piece);groups.set(key,group);}
+ const nestParts=[...groups.entries()].map(([key,fragments])=>{
+  const first=fragments[0],stockWidth=first.type==='A'?length:width,stockHeight=first.type==='A'?width:length;
   const minX=Math.min(...first.pts.map(p=>p.x)),minY=Math.min(...first.pts.map(p=>p.y));
-  for(const p of fragments){
-   const contours=p.contours.map(contour=>contour.map(v=>({x:v.x-minX,y:v.y-minY})));
-   const eps=0.05;
-   const invalid=contours.some(contour=>contour.some(v=>v.x< -eps||v.y< -eps||v.x>stockWidth+eps||v.y>stockHeight+eps));
-   if(invalid)throw new Error('Фрагмент '+p.id+' выходит за границы исходной доски '+id);
-   assignments.push({pieceId:p.id,sequence:assignments.length+1,type:p.type,stockId:id,sourceKey,fromRemnant:false,width:stockWidth,height:stockHeight,x:0,y:0,room:p.roomName,trueArea:p.area,contours});
-   usedArea+=p.area;
+  const contours=fragments.flatMap(fragment=>fragment.contours.map(contour=>contour.map(p=>({x:p.x-minX,y:p.y-minY}))));
+  return {id:key,type:first.type,sourceKey:key,fragments,stockWidth,stockHeight,contours};
+ });
+ const nestedByType=new Map<'A'|'B',ReturnType<typeof nestConvexPolygonGroups>>();
+ for(const type of ['A','B'] as const){
+  const parts=nestParts.filter(p=>p.fragments[0].type===type);
+  if(parts.length)nestedByType.set(type,nestConvexPolygonGroups({parts:parts.map(p=>({id:p.sourceKey,type,contours:p.contours})),stockWidth:type==='A'?length:width,stockHeight:type==='A'?width:length,kerf,minimumRemnantArea:minimumCut*minimumCut}));
+ }
+ const stocks:CutStock[]=[],assignments:CutAssignment[]=[],remnants:CutRemnant[]=[];
+ let usedArea=0,sequence=0,stockOffset=0;
+ for(const type of ['A','B'] as const){
+  const result=nestedByType.get(type);if(!result)continue;
+  const typeParts=nestParts.filter(p=>p.fragments[0].type===type);
+  for(const stock of result.stocks){
+   const id=++stockOffset,ids=stock.partIds.flatMap(partId=>typeParts.find(p=>p.sourceKey===partId)?.fragments.map(f=>f.id)??[]);
+   stocks.push({id,type,width:stock.width,height:stock.height,pieceIds:ids});
+  }
+  for(const nested of result.assignments){
+   const part=typeParts.find(p=>p.sourceKey===nested.partId);if(!part)throw new Error('Потерян контур детали '+nested.partId);
+   const stockId=stocks.find(s=>s.type===type&&s.pieceIds.some(id=>part.fragments.some(f=>f.id===id))&&!assignments.some(a=>a.stockId===s.id&&a.sourceKey===part.sourceKey))?.id;
+   if(!stockId)throw new Error('Не удалось сопоставить деталь с исходной заготовкой');
+   let contourIndex=0;
+   for(const fragment of part.fragments){
+    const transformed=fragment.contours.map(()=>nested.contours[contourIndex++]);
+    const trueArea=fragment.area;
+    assignments.push({pieceId:fragment.id,sequence:++sequence,type,stockId,sourceKey:part.sourceKey,fromRemnant:nested.fromRemnant,width:type==='A'?length:width,height:type==='A'?width:length,x:0,y:0,room:fragment.roomName,trueArea,contours:transformed});
+    usedArea+=trueArea;
+   }
+  }
+  for(const remnant of result.remnants){
+   const stockId=stockOffset-result.stocks.length+remnant.stockId;
+   const xs=remnant.points.map(p=>p.x),ys=remnant.points.map(p=>p.y);
+   remnants.push({id:remnants.length+1,stockId,type,x:Math.min(...xs),y:Math.min(...ys),width:Math.max(...xs)-Math.min(...xs),height:Math.max(...ys)-Math.min(...ys),points:remnant.points,area:remnant.area});
   }
  }
  const stockArea=stocks.reduce((sum,stock)=>sum+stock.width*stock.height,0);
- const unusedArea=Math.max(0,stockArea-usedArea);
+ const reusableArea=remnants.reduce((sum,r)=>sum+r.area,0);
+ const scrapArea=Math.max(0,stockArea-usedArea-reusableArea);
  const safeBoardsPerPack=Math.max(1,Math.floor(boardsPerPack));
  const areaPacks=Math.ceil(roomArea*(1+Math.max(0,reservePercent)/100)/Math.max(0.01,packArea));
  const stockPacks=Math.ceil(stocks.length*(1+Math.max(0,reservePercent)/100)/safeBoardsPerPack);
- const packs=Math.max(areaPacks,stockPacks);
- // Polygon leftovers are deliberately not called reusable: their topology
- // must be decomposed and checked before another part can be assigned to them.
- return {assignments,stocks,remnants:[],reusableArea:0,scrapArea:unusedArea,stockArea,usedArea,boardsPerPack:safeBoardsPerPack,packs};
+ return {assignments,stocks,remnants,reusableArea,scrapArea,stockArea,usedArea,boardsPerPack:safeBoardsPerPack,packs:Math.max(areaPacks,stockPacks)};
 }
 type Project={version:string;project:string;rooms:Room[];plank:{length:number;width:number};direction:number;origin:{x:number;y:number};minimumCut:number;packArea?:number;wallThickness?:number;sawKerf?:number;reservePercent?:number;costPerPack?:number;boardsPerPack?:number;installMethod?:'floating'|'glued';perimeterGap?:number;maxContinuous?:number};
 type EditorSnapshot={rooms:Room[];selected:string;project:string;length:number;width:number;angle:number;originX:number;originY:number;minimumCut:number;packArea:number;wallThickness:number;installMethod:'floating'|'glued';perimeterGap:number;maxContinuous:number};
