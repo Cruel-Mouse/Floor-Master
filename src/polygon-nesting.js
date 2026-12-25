@@ -34,7 +34,7 @@ function containsConvex(container,poly){
   return p.every(v=>c.every((a,i)=>cross(a,c[(i+1)%c.length],v)>=-EPS));
 }
 function offsetConvex(poly,distance){
-  if(distance<=EPS)return normalize(poly);
+  if(Math.abs(distance)<=EPS)return normalize(poly);
   const p=normalize(poly),lines=[];
   for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<EPS)continue;
     // For CCW polygons, the outward normal is the right-hand normal.
@@ -112,7 +112,7 @@ export function nestConvexPolygons({parts,stockWidth,stockHeight,kerf=0,minimumR
     const assignment={partId:part.id??part.index,type,stockId:placed.stockId,fromRemnant:placed.fromRemnant,rotation:placed.angle*180/Math.PI,x:placed.x,y:placed.y,points:placed.points,area:area(part.points)};
     assignments.push(assignment);
     let cells=freeByType.get(type)??[];
-    if(!placed.fromRemnant)cells=[...cells,{stockId:placed.stockId,poly:stockPoly}];
+    if(!placed.fromRemnant)cells=[...cells,{stockId:placed.stockId,poly:safeStockPoly}];
     const next=[];
     for(const cell of cells){
       if(cell.stockId!==placed.stockId){next.push(cell);continue;}
@@ -141,6 +141,7 @@ export function nestConvexPolygonGroups({parts,stockWidth,stockHeight,kerf=0,min
   const queue=[...valid].sort((a,b)=>groupArea(b)-groupArea(a)||String(a.id).localeCompare(String(b.id)));
   const stocks=[],assignments=[],remnants=[];let stockId=0;
   const stockPoly=[{x:0,y:0},{x:stockWidth,y:0},{x:stockWidth,y:stockHeight},{x:0,y:stockHeight}];
+  const safeStockPoly=kerf>0?offsetConvex(stockPoly,-kerf/2):stockPoly;
   const freeByType=new Map();
   for(const part of queue){
     const type=part.type??'A',free=freeByType.get(type)??[];
@@ -153,8 +154,8 @@ export function nestConvexPolygonGroups({parts,stockWidth,stockHeight,kerf=0,min
           for(const a of cell.poly)for(const b of anchors){
             const dx=a.x-b.x,dy=a.y-b.y;
             const contours=rotated.map(poly=>translate(poly,dx,dy));
-            const occupied=contours.map(poly=>offsetConvex(poly,kerf/2));
-            if(occupied.some(poly=>!poly.length||!containsConvex(cell.poly,poly)))continue;
+            const occupied=contours;
+            if(occupied.some(poly=>!containsConvex(cell.poly,poly)))continue;
             // Components may not overlap each other (touching edges is allowed).
             let overlap=false;
             for(let i=0;i<occupied.length;i++)for(let j=i+1;j<occupied.length;j++){
@@ -171,7 +172,7 @@ export function nestConvexPolygonGroups({parts,stockWidth,stockHeight,kerf=0,min
     search(free,true);
     if(!placed){
       const id=++stockId;stocks.push({id,type,width:stockWidth,height:stockHeight,partIds:[]});
-      search([{stockId:id,poly:stockPoly}],false);
+      search([{stockId:id,poly:safeStockPoly}],false);
       if(!placed)throw new Error('Деталь '+(part.id??part.index)+' не помещается целиком в исходную заготовку');
     }
     const stock=stocks.find(s=>s.id===placed.stockId);if(!stock)throw new Error('Потеряна исходная заготовка');
@@ -188,6 +189,7 @@ export function nestConvexPolygonGroups({parts,stockWidth,stockHeight,kerf=0,min
       }
       active=next;
     }
+    if(kerf>0)active=active.map(cell=>({stockId:cell.stockId,poly:offsetConvex(cell.poly,-kerf/2)})).filter(cell=>cell.poly.length>=3&&area(cell.poly)>EPS);
     freeByType.set(type,active);
   }
   for(const [type,cells] of freeByType)for(const cell of cells){const a=area(cell.poly);if(a+EPS>=minimumRemnantArea)remnants.push({id:remnants.length+1,stockId:cell.stockId,type,points:cell.poly,area:a});}
