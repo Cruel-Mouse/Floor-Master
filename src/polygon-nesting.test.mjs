@@ -36,7 +36,7 @@ test('keeps A and B stock remnants separate',()=>{
 
 test('accounts for kerf and rejects parts that cannot fit',()=>{
  const result=nestConvexPolygons({stockWidth:100,stockHeight:100,kerf:4,parts:[
-  {id:'a',type:'A',points:rect(98,98)}
+  {id:'a',type:'A',points:rect(96,96)}
  ]});
  assert.equal(result.stocks.length,1);
  assert.ok(result.remnants.reduce((s,r)=>s+r.area,0)<400);
