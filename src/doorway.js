@@ -82,6 +82,47 @@ export function doorwayBridgePolygons(rooms) {
   return bridges;
 }
 
+/**
+ * Reports malformed or overlapping doorway definitions before they can
+ * silently affect floor clipping or the optimizer.
+ */
+export function validateDoorwayGeometry(rooms) {
+  const issues = [];
+  for (const room of rooms ?? []) {
+    const points = room.points ?? [];
+    const doors = room.doors ?? [];
+    const byWall = new Map();
+    for (const door of doors) {
+      if (!Number.isInteger(door.wall) || door.wall < 0 || door.wall >= points.length) {
+        issues.push(`${room.name ?? room.id ?? "Помещение"}: дверной проём ссылается на несуществующую стену`);
+        continue;
+      }
+      const a = points[door.wall], b = points[(door.wall + 1) % points.length];
+      const wallLength = Math.hypot(b.x - a.x, b.y - a.y);
+      if (!Number.isFinite(door.offset) || !Number.isFinite(door.width) || door.offset < 0 || door.width <= 0) {
+        issues.push(`${room.name ?? room.id ?? "Помещение"}: некорректные координаты или ширина дверного проёма`);
+        continue;
+      }
+      if (door.offset + door.width > wallLength + 1e-6) {
+        issues.push(`${room.name ?? room.id ?? "Помещение"}: дверной проём выходит за пределы стены`);
+      }
+      const list = byWall.get(door.wall) ?? [];
+      list.push({ start: door.offset, end: door.offset + door.width });
+      byWall.set(door.wall, list);
+    }
+    for (const [wall, intervals] of byWall) {
+      intervals.sort((a, b) => a.start - b.start);
+      for (let i = 1; i < intervals.length; i++) {
+        if (intervals[i].start < intervals[i - 1].end - 1e-6) {
+          issues.push(`${room.name ?? room.id ?? "Помещение"}: дверные проёмы перекрываются на стене ${wall + 1}`);
+          break;
+        }
+      }
+    }
+  }
+  return [...new Set(issues)];
+}
+
 /** Exact intersection area of a polygon and an axis-aligned rectangle. */
 export function polygonRectangleIntersectionArea(polygon, rectangle) {
   if (!Array.isArray(polygon) || polygon.length < 3 || !Array.isArray(rectangle) || rectangle.length !== 4) return 0;
