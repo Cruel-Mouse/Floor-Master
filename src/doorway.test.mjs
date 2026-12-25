@@ -185,3 +185,17 @@ test("door validator accepts separated valid openings", () => {
   ]};
   assert.deepEqual(validateDoorwayGeometry([valid]), []);
 });
+
+test("bridges correctly when one room contour has reversed winding", () => {
+  const reversedA = {...roomA, points:[...roomA.points].reverse()};
+  // The door's physical segment is unchanged, but its offset is measured in
+  // the reversed wall direction.
+  const bridges = doorwayBridgePolygons([reversedA, roomB]);
+  assert.equal(bridges.length, 1);
+  const xs = bridges[0].map(p => p.x);
+  const ys = bridges[0].map(p => p.y);
+  assert.equal(Math.min(...xs), 1000);
+  assert.equal(Math.max(...xs), 1100);
+  assert.equal(Math.min(...ys), 400);
+  assert.equal(Math.max(...ys), 600);
+});
