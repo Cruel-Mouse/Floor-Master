@@ -20,3 +20,7 @@ export function polygonUnionRectangleIntersectionArea(
   polygons: DoorwayPoint[][],
   rectangle: DoorwayPoint[]
 ): number;
+
+export function validateDoorwayGeometry(
+  rooms: DoorwayRoom[]
+): string[];
