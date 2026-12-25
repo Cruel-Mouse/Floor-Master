@@ -15,7 +15,7 @@ type Board={id:number;roomId:string;roomName:string;stableKey:string;type:'A'|'B
 type CutAssignment={pieceId:number;sequence:number;type:'A'|'B';stockId:number;sourceKey:string;fromRemnant:boolean;width:number;height:number;x:number;y:number;room:string;trueArea:number;contours:Pt[][]};
 type CutRemnant={id:number;stockId:number;type:'A'|'B';x:number;y:number;width:number;height:number;points:Pt[];area:number};
 type CutStock={id:number;type:'A'|'B';width:number;height:number;pieceIds:number[]};
-type CutPlan={assignments:CutAssignment[];stocks:CutStock[];remnants:CutRemnant[];reusableArea:number;scrapArea:number;stockArea:number;usedArea:number;boardsPerPack:number;packs:number};
+type CutPlan={assignments:CutAssignment[];stocks:CutStock[];remnants:CutRemnant[];reusableArea:number;scrapArea:number;stockArea:number;usedArea:number;boardsPerPack:number;packs:number;warning?:string};
 function buildCutPlan(pieces:Board[],length:number,width:number,minimumCut:number,packArea:number,kerf:number,reservePercent:number,roomArea:number,boardsPerPack:number):CutPlan{
  const groups=new Map<string,Board[]>();
  const sourceKey=(p:Board)=>p.type+'-'+p.pts.map(v=>Math.round(v.x*1000)/1000+','+Math.round(v.y*1000)/1000).sort().join('|');
