@@ -156,3 +156,32 @@ test("union coverage never exceeds the clipped board area", () => {
   const full=[{x:-100,y:-100},{x:200,y:-100},{x:200,y:200},{x:-100,y:200}];
   assert.equal(polygonUnionRectangleIntersectionArea([full,full,full],rect),10000);
 });
+
+import { validateDoorwayGeometry } from "./doorway.js";
+
+test("door validator reports invalid wall indices and out-of-wall openings", () => {
+  const invalid = {...roomA, name:"Комната A", doors:[
+    {wall:8,offset:0,width:500},
+    {wall:1,offset:900,width:300}
+  ]};
+  const issues = validateDoorwayGeometry([invalid]);
+  assert.equal(issues.length, 2);
+  assert.ok(issues.some(issue => issue.includes("несуществующую стену")));
+  assert.ok(issues.some(issue => issue.includes("выходит за пределы стены")));
+});
+
+test("door validator reports overlapping openings on the same wall", () => {
+  const overlapping = {...roomA, name:"Комната A", doors:[
+    {wall:1,offset:100,width:300},
+    {wall:1,offset:350,width:250}
+  ]};
+  assert.ok(validateDoorwayGeometry([overlapping]).some(issue => issue.includes("перекрываются")));
+});
+
+test("door validator accepts separated valid openings", () => {
+  const valid = {...roomA, doors:[
+    {wall:1,offset:100,width:150},
+    {wall:1,offset:500,width:150}
+  ]};
+  assert.deepEqual(validateDoorwayGeometry([valid]), []);
+});
