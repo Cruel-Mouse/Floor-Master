@@ -148,7 +148,7 @@ export type Point = GeometryPoint;
 
 export type OriginCandidate = { x:number; y:number; score:number; smallCuts:number; sourceBoards:number; pieces:number; cutPieces:number; wastePercent:number; shiftX:number; shiftY:number };
 
-type OptimizerRoom = { points:Point[]; wallThicknesses?:number[]; doors?:{wall:number;offset:number;width:number}[] };
+type OptimizerRoom = { id?:string; points:Point[]; wallThicknesses?:number[]; doors?:{wall:number;offset:number;width:number}[] };
 
 /**
  * Two-stage optimizer:
@@ -164,8 +164,9 @@ export function optimizeOriginCandidates(input:{
  const {rooms,length:L,width:W,origin,minimumCut}=input;
  if(!rooms.length||!Number.isFinite(L)||!Number.isFinite(W)||L<=0||W<=0)return [];
  if(rooms.some(r=>r.points.length<3||r.points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y))))return [];
- const floorTriangles=rooms.map(room=>triangulateFloor(room.points,room.wallThicknesses));
- const bridgeTriangles=doorwayBridgePolygons(rooms).flatMap(poly=>triangulate(poly));
+ const normalizedRooms=rooms.map((room,index)=>({...room,id:room.id??String(index)}));
+ const floorTriangles=normalizedRooms.map(room=>triangulateFloor(room.points,room.wallThicknesses));
+ const bridgeTriangles=doorwayBridgePolygons(normalizedRooms).flatMap(poly=>triangulate(poly));
  const all=rooms.flatMap(r=>r.points);
  if(!all.length)return [];
  const minX=Math.min(...all.map(p=>p.x)),maxX=Math.max(...all.map(p=>p.x));
