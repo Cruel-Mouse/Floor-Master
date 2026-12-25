@@ -112,7 +112,7 @@ export function nestConvexPolygons({parts,stockWidth,stockHeight,kerf=0,minimumR
     const assignment={partId:part.id??part.index,type,stockId:placed.stockId,fromRemnant:placed.fromRemnant,rotation:placed.angle*180/Math.PI,x:placed.x,y:placed.y,points:placed.points,area:area(part.points)};
     assignments.push(assignment);
     let cells=freeByType.get(type)??[];
-    if(!placed.fromRemnant)cells=[{stockId:placed.stockId,poly:stockPoly}];
+    if(!placed.fromRemnant)cells=[...cells,{stockId:placed.stockId,poly:stockPoly}];
     const next=[];
     for(const cell of cells){
       if(cell.stockId!==placed.stockId){next.push(cell);continue;}
