@@ -21,42 +21,52 @@ function buildCutPlan(pieces:Board[],length:number,width:number,minimumCut:numbe
  const sourceKey=(p:Board)=>p.type+'-'+p.pts.map(v=>Math.round(v.x*1000)/1000+','+Math.round(v.y*1000)/1000).sort().join('|');
  for(const piece of pieces){const key=sourceKey(piece),group=groups.get(key)??[];group.push(piece);groups.set(key,group);}
  const nestParts=[...groups.entries()].map(([key,fragments])=>{
-  const first=fragments[0],stockWidth=first.type==='A'?length:width,stockHeight=first.type==='A'?width:length;
-  const minX=Math.min(...first.pts.map(p=>p.x)),minY=Math.min(...first.pts.map(p=>p.y));
+  const first=fragments[0],minX=Math.min(...first.pts.map(p=>p.x)),minY=Math.min(...first.pts.map(p=>p.y));
   const contours=fragments.flatMap(fragment=>fragment.contours.map(contour=>contour.map(p=>({x:p.x-minX,y:p.y-minY}))));
-  return {id:key,type:first.type,sourceKey:key,fragments,stockWidth,stockHeight,contours};
+  return {id:key,type:first.type,sourceKey:key,fragments,contours};
  });
  const nestedByType=new Map<'A'|'B',ReturnType<typeof nestConvexPolygonGroups>>();
  for(const type of ['A','B'] as const){
-  const parts=nestParts.filter(p=>p.fragments[0].type===type);
+  const parts=nestParts.filter(p=>p.type===type);
   if(parts.length)nestedByType.set(type,nestConvexPolygonGroups({parts:parts.map(p=>({id:p.sourceKey,type,contours:p.contours})),stockWidth:type==='A'?length:width,stockHeight:type==='A'?width:length,kerf,minimumRemnantArea:minimumCut*minimumCut}));
  }
  const stocks:CutStock[]=[],assignments:CutAssignment[]=[],remnants:CutRemnant[]=[];
  let usedArea=0,sequence=0,stockOffset=0;
  for(const type of ['A','B'] as const){
   const result=nestedByType.get(type);if(!result)continue;
-  const typeParts=nestParts.filter(p=>p.fragments[0].type===type);
+  const typeParts=nestParts.filter(p=>p.type===type),globalStockIds=new Map<number,number>();
   for(const stock of result.stocks){
-   const id=++stockOffset,ids=stock.partIds.flatMap(partId=>typeParts.find(p=>p.sourceKey===partId)?.fragments.map(f=>f.id)??[]);
-   stocks.push({id,type,width:stock.width,height:stock.height,pieceIds:ids});
+   const id=++stockOffset;globalStockIds.set(stock.id,id);
+   const partIds=stock.partIds.flatMap(partId=>typeParts.find(p=>p.sourceKey===partId)?.fragments.map(f=>f.id)??[]);
+   stocks.push({id,type,width:stock.width,height:stock.height,pieceIds:partIds});
   }
   for(const nested of result.assignments){
    const part=typeParts.find(p=>p.sourceKey===nested.partId);if(!part)throw new Error('Потерян контур детали '+nested.partId);
-   const stockId=stocks.find(s=>s.type===type&&s.pieceIds.some(id=>part.fragments.some(f=>f.id===id))&&!assignments.some(a=>a.stockId===s.id&&a.sourceKey===part.sourceKey))?.id;
-   if(!stockId)throw new Error('Не удалось сопоставить деталь с исходной заготовкой');
+   const stockId=globalStockIds.get(nested.stockId);if(!stockId)throw new Error('Не найдена заготовка для детали '+nested.partId);
    let contourIndex=0;
    for(const fragment of part.fragments){
     const transformed=fragment.contours.map(()=>nested.contours[contourIndex++]);
+    if(transformed.some(poly=>!poly||poly.length<3))throw new Error('Не все контуры детали '+fragment.id+' попали на карту раскроя');
+    const all=transformed.flat(),xs=all.map(p=>p.x),ys=all.map(p=>p.y);
+    const x=Math.min(...xs),y=Math.min(...ys),right=Math.max(...xs),bottom=Math.max(...ys);
     const trueArea=fragment.area;
-    assignments.push({pieceId:fragment.id,sequence:++sequence,type,stockId,sourceKey:part.sourceKey,fromRemnant:nested.fromRemnant,width:type==='A'?length:width,height:type==='A'?width:length,x:0,y:0,room:fragment.roomName,trueArea,contours:transformed});
+    assignments.push({pieceId:fragment.id,sequence:++sequence,type,stockId,sourceKey:part.sourceKey,fromRemnant:nested.fromRemnant,width:right-x,height:bottom-y,x,y,room:fragment.roomName,trueArea,contours:transformed});
     usedArea+=trueArea;
    }
+   if(contourIndex!==nested.contours.length)throw new Error('Лишние контуры в nesting для детали '+nested.partId);
   }
   for(const remnant of result.remnants){
-   const stockId=stockOffset-result.stocks.length+remnant.stockId;
+   const stockId=globalStockIds.get(remnant.stockId);if(!stockId)throw new Error('Остаток не привязан к заготовке');
    const xs=remnant.points.map(p=>p.x),ys=remnant.points.map(p=>p.y);
    remnants.push({id:remnants.length+1,stockId,type,x:Math.min(...xs),y:Math.min(...ys),width:Math.max(...xs)-Math.min(...xs),height:Math.max(...ys)-Math.min(...ys),points:remnant.points,area:remnant.area});
   }
+ }
+ const expectedIds=pieces.map(p=>p.id),assignedIds=assignments.map(a=>a.pieceId);
+ if(new Set(expectedIds).size!==expectedIds.length)throw new Error('Повторяется ID детали до nesting');
+ if(assignedIds.length!==expectedIds.length||new Set(assignedIds).size!==assignedIds.length||expectedIds.some(id=>!assignedIds.includes(id)))throw new Error('Nesting потерял или повторно назначил деталь');
+ for(const stock of stocks){
+  const assigned=assignments.filter(a=>a.stockId===stock.id),listed=new Set(stock.pieceIds);
+  if(assigned.some(a=>!listed.has(a.pieceId))||stock.pieceIds.some(id=>!assigned.some(a=>a.pieceId===id)))throw new Error('Список деталей заготовки №'+stock.id+' не совпадает с картой раскроя');
  }
  const stockArea=stocks.reduce((sum,stock)=>sum+stock.width*stock.height,0);
  const reusableArea=remnants.reduce((sum,r)=>sum+r.area,0);
