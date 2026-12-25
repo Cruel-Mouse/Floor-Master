@@ -123,7 +123,7 @@ export function nestConvexPolygons({parts,stockWidth,stockHeight,kerf=0,minimumR
   }
   for(const [type,cells] of freeByType)for(const cell of cells){const a=area(cell.poly);if(a+EPS<minimumRemnantArea)continue;remnants.push({id:remnants.length+1,stockId:cell.stockId,type,points:cell.poly,area:a});}
   const stockArea=stocks.length*stockWidth*stockHeight,usedArea=assignments.reduce((s,a)=>s+a.area,0);
-  return {stocks,assignments,remnants,stockArea,usedArea,reusableArea:remnants.reduce((s,r)=>s+r.area,0),scrapArea:Math.max(0,stockArea-usedArea-remnants.reduce((s,r)=>s+r.area,0))};
+  return validateNestingResult({stocks,assignments,remnants,stockArea,usedArea,reusableArea:remnants.reduce((s,r)=>s+r.area,0),scrapArea:Math.max(0,stockArea-usedArea-remnants.reduce((s,r)=>s+r.area,0))});
 }
 
 
@@ -196,6 +196,33 @@ export function nestConvexPolygonGroups({parts,stockWidth,stockHeight,kerf=0,min
   for(const [type,cells] of freeByType)for(const cell of cells){const a=area(cell.poly);if(a+EPS>=minimumRemnantArea)remnants.push({id:remnants.length+1,stockId:cell.stockId,type,points:cell.poly,area:a});}
   const stockArea=stocks.length*stockWidth*stockHeight,usedArea=assignments.reduce((s,a)=>s+a.area,0);
   return {stocks,assignments,remnants,stockArea,usedArea,reusableArea:remnants.reduce((s,r)=>s+r.area,0),scrapArea:Math.max(0,stockArea-usedArea-remnants.reduce((s,r)=>s+r.area,0))};
+}
+function validateNestingResult(result){
+ const assigned=new Set();
+ const geometry=[];
+ for(const item of result.assignments){
+  if(assigned.has(item.partId))throw new Error('Деталь '+item.partId+' назначена более одного раза');
+  assigned.add(item.partId);
+  const contours=item.contours??[item.points];
+  for(const poly of contours){
+   if(!poly||poly.length<3||poly.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y)))throw new Error('Некорректный контур детали '+item.partId);
+   if(poly.some(p=>p.x<-EPS||p.y<-EPS||p.x>result.stocks.find(s=>s.id===item.stockId)?.width+EPS||p.y>result.stocks.find(s=>s.id===item.stockId)?.height+EPS))throw new Error('Деталь '+item.partId+' выходит за границы заготовки');
+   geometry.push({stockId:item.stockId,partId:item.partId,poly});
+  }
+ }
+ for(let i=0;i<geometry.length;i++)for(let j=i+1;j<geometry.length;j++){
+  const a=geometry[i],b=geometry[j];if(a.stockId===b.stockId&&a.partId!==b.partId&&polygonOverlapArea(a.poly,b.poly)>1e-5)throw new Error('Детали '+a.partId+' и '+b.partId+' пересекаются на заготовке '+a.stockId);
+ }
+ const remnantIds=new Set();
+ for(const remnant of result.remnants){
+  if(remnantIds.has(remnant.id))throw new Error('Повторный ID остатка '+remnant.id);remnantIds.add(remnant.id);
+  if(!result.stocks.some(s=>s.id===remnant.stockId&&s.type===remnant.type))throw new Error('Остаток привязан к неверной заготовке');
+  for(const item of geometry)if(item.stockId===remnant.stockId&&polygonOverlapArea(item.poly,remnant.points)>1e-5)throw new Error('Остаток '+remnant.id+' повторно использует площадь детали '+item.partId);
+ }
+ for(let i=0;i<result.remnants.length;i++)for(let j=i+1;j<result.remnants.length;j++){
+  const a=result.remnants[i],b=result.remnants[j];if(a.stockId===b.stockId&&polygonOverlapArea(a.points,b.points)>1e-5)throw new Error('Остатки '+a.id+' и '+b.id+' используют одну площадь дважды');
+ }
+ return result;
 }
 function polygonOverlapArea(a,b){
   // Convex intersection via repeated half-plane clipping.
