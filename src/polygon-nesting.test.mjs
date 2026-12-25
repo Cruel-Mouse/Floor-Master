@@ -75,3 +75,15 @@ test('handles adjacent triangulation contours with kerf without treating their s
  assert.equal(result.assignments[0].contours.length,2);
  assert.ok(result.assignments[0].contours.flat().every(p=>p.x>=0&&p.y>=0&&p.x<=100&&p.y<=100));
 });
+
+test('reuses a polygonal free-space cell once and records each part exactly once',()=>{
+ const result=nestConvexPolygonGroups({stockWidth:100,stockHeight:100,kerf:0,parts:[
+  {id:'first',type:'A',contours:[rect(70,70)]},
+  {id:'second',type:'A',contours:[rect(30,30)]}
+ ]});
+ assert.equal(result.stocks.length,1);
+ assert.equal(result.assignments.length,2);
+ assert.equal(new Set(result.assignments.map(a=>a.partId)).size,2);
+ assert.equal(result.assignments.find(a=>a.partId==='second')?.fromRemnant,true);
+ assert.equal(result.stocks[0].partIds.length,2);
+});
