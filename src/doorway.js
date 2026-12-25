@@ -39,7 +39,8 @@ export function doorwayBridgePolygons(rooms) {
           const ex=d.x-c.x,ey=d.y-c.y,edgeLength=Math.hypot(ex,ey);
           if(edgeLength<=EPS) continue;
           const otherUnit={x:ex/edgeLength,y:ey/edgeLength};
-          const alignment=unit.x*otherUnit.x+unit.y*otherUnit.y;\n          if(Math.abs(alignment)<0.999999) continue;
+          const alignment=unit.x*otherUnit.x+unit.y*otherUnit.y;
+          if(Math.abs(alignment)<0.999999) continue;
           if(Math.abs(dx*(c.y-a.y)-dy*(c.x-a.x))/length<EPS) continue;
 
           const cProjection=(c.x-a.x)*unit.x+(c.y-a.y)*unit.y;
@@ -53,7 +54,9 @@ export function doorwayBridgePolygons(rooms) {
           if(oppositeDoors.length) {
             intervals=oppositeDoors.map(item=>{
               const edgeStart=(c.x-a.x)*unit.x+(c.y-a.y)*unit.y;
-              return alignment<0\n                ? [Math.max(lo,edgeStart-item.offset-item.width),Math.min(hi,edgeStart-item.offset)]\n                : [Math.max(lo,edgeStart+item.offset),Math.min(hi,edgeStart+item.offset+item.width)];
+              return alignment<0
+                ? [Math.max(lo,edgeStart-item.offset-item.width),Math.min(hi,edgeStart-item.offset)]
+                : [Math.max(lo,edgeStart+item.offset),Math.min(hi,edgeStart+item.offset+item.width)];
             }).filter(([s,e])=>e-s>EPS);
           }
 
