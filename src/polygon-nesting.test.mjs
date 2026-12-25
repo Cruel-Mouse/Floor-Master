@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nestConvexPolygons } from './polygon-nesting.js';
+import { nestConvexPolygons, nestConvexPolygonGroups } from './polygon-nesting.js';
 
 const rect=(w,h)=>[{x:0,y:0},{x:w,y:0},{x:w,y:h},{x:0,y:h}];
 
@@ -48,4 +48,23 @@ test('accounts for kerf and rejects parts that cannot fit',()=>{
 test('rejects concave input until caller decomposes it',()=>{
  const concave=[{x:0,y:0},{x:40,y:0},{x:40,y:10},{x:10,y:10},{x:10,y:40},{x:0,y:40}];
  assert.throws(()=>nestConvexPolygons({stockWidth:100,stockHeight:100,parts:[{id:'L',points:concave}]}),/выпуклым полигоном/);
+});
+
+test('keeps every contour of a logical part together on one stock',()=>{
+ const result=nestConvexPolygonGroups({stockWidth:100,stockHeight:100,parts:[
+  {id:'multi',type:'A',contours:[rect(20,20),rect(10,10).map(p=>({x:p.x+40,y:p.y+40}))]},
+  {id:'next',type:'A',contours:[rect(30,30)]}
+ ]});
+ const multi=result.assignments.find(a=>a.partId==='multi');
+ assert.ok(multi);
+ assert.equal(multi.contours.length,2);
+ assert.ok(multi.contours.every(poly=>poly.every(p=>p.x>=-1e-6&&p.y>=-1e-6&&p.x<=100+1e-6&&p.y<=100+1e-6)));
+ assert.equal(result.stocks.find(s=>s.id===multi.stockId)?.partIds.includes('multi'),true);
+});
+test('does not split a rigid multipolygon across stock sheets',()=>{
+ const result=nestConvexPolygonGroups({stockWidth:50,stockHeight:50,parts:[
+  {id:'too-wide-as-group',type:'A',contours:[rect(30,30),rect(30,30).map(p=>({x:p.x+30,y:p.y}))]}
+ ]});
+ assert.equal(result.assignments.length,1);
+ assert.equal(result.stocks.length,2);
 });
