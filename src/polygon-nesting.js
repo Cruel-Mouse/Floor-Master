@@ -195,7 +195,7 @@ export function nestConvexPolygonGroups({parts,stockWidth,stockHeight,kerf=0,min
   }
   for(const [type,cells] of freeByType)for(const cell of cells){const a=area(cell.poly);if(a+EPS>=minimumRemnantArea)remnants.push({id:remnants.length+1,stockId:cell.stockId,type,points:cell.poly,area:a});}
   const stockArea=stocks.length*stockWidth*stockHeight,usedArea=assignments.reduce((s,a)=>s+a.area,0);
-  return {stocks,assignments,remnants,stockArea,usedArea,reusableArea:remnants.reduce((s,r)=>s+r.area,0),scrapArea:Math.max(0,stockArea-usedArea-remnants.reduce((s,r)=>s+r.area,0))};
+  return validateNestingResult({stocks,assignments,remnants,stockArea,usedArea,reusableArea:remnants.reduce((s,r)=>s+r.area,0),scrapArea:Math.max(0,stockArea-usedArea-remnants.reduce((s,r)=>s+r.area,0))});
 }
 function validateNestingResult(result){
  const assigned=new Set();
