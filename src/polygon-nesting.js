@@ -124,3 +124,79 @@ export function nestConvexPolygons({parts,stockWidth,stockHeight,kerf=0,minimumR
   const stockArea=stocks.length*stockWidth*stockHeight,usedArea=assignments.reduce((s,a)=>s+a.area,0);
   return {stocks,assignments,remnants,stockArea,usedArea,reusableArea:remnants.reduce((s,r)=>s+r.area,0),scrapArea:Math.max(0,stockArea-usedArea-remnants.reduce((s,r)=>s+r.area,0))};
 }
+
+
+/**
+ * Rigid multipolygon nesting. A logical floor piece may be represented by
+ * several non-overlapping convex contours (for example triangles produced
+ * by clipping a concave room). All contours receive one common translation
+ * and rotation and are assigned to one stock; none can be split between
+ * stocks. Placement is conservative: all contours must fit in one free cell.
+ */
+export function nestConvexPolygonGroups({parts,stockWidth,stockHeight,kerf=0,minimumRemnantArea=0}){
+  if(!Array.isArray(parts)||stockWidth<=0||stockHeight<=0||kerf<0)throw new Error('Некорректные параметры полигонального раскроя');
+  const valid=parts.map((part,index)=>({...part,index,contours:(part.contours??[]).map(normalize)}));
+  for(const p of valid)if(!p.contours.length||p.contours.some(poly=>!convex(poly)))throw new Error('Контуры детали '+(p.id??p.index)+' должны быть выпуклыми полигонами');
+  const groupArea=p=>p.contours.reduce((s,poly)=>s+area(poly),0);
+  const queue=[...valid].sort((a,b)=>groupArea(b)-groupArea(a)||String(a.id).localeCompare(String(b.id)));
+  const stocks=[],assignments=[],remnants=[];let stockId=0;
+  const stockPoly=[{x:0,y:0},{x:stockWidth,y:0},{x:stockWidth,y:stockHeight},{x:0,y:stockHeight}];
+  const freeByType=new Map();
+  for(const part of queue){
+    const type=part.type??'A',free=freeByType.get(type)??[];
+    let placed=null;
+    const search=(cells,fromRemnant)=>{
+      for(const cell of cells){
+        for(const angle of [0,Math.PI]){
+          const rotated=part.contours.map(poly=>rotate(poly,angle));
+          const anchors=rotated[0];
+          for(const a of cell.poly)for(const b of anchors){
+            const dx=a.x-b.x,dy=a.y-b.y;
+            const contours=rotated.map(poly=>translate(poly,dx,dy));
+            const occupied=contours.map(poly=>offsetConvex(poly,kerf/2));
+            if(occupied.some(poly=>!poly.length||!containsConvex(cell.poly,poly)))continue;
+            // Components may not overlap each other (touching edges is allowed).
+            let overlap=false;
+            for(let i=0;i<occupied.length;i++)for(let j=i+1;j<occupied.length;j++){
+              if(polygonOverlapArea(occupied[i],occupied[j])>1e-5)overlap=true;
+            }
+            if(overlap)continue;
+            const minY=Math.min(...occupied.flat().map(p=>p.y)),minX=Math.min(...occupied.flat().map(p=>p.x));
+            const score=minY*1e6+minX*1e3-area(cell.poly)*1e-6;
+            if(!placed||score<placed.score)placed={angle,x:dx,y:dy,contours,occupied,score,fromRemnant,stockId:cell.stockId};
+          }
+        }
+      }
+    };
+    search(free,true);
+    if(!placed){
+      const id=++stockId;stocks.push({id,type,width:stockWidth,height:stockHeight,partIds:[]});
+      search([{stockId:id,poly:stockPoly}],false);
+      if(!placed)throw new Error('Деталь '+(part.id??part.index)+' не помещается целиком в исходную заготовку');
+    }
+    const stock=stocks.find(s=>s.id===placed.stockId);if(!stock)throw new Error('Потеряна исходная заготовка');
+    stock.partIds.push(part.id??part.index);
+    assignments.push({partId:part.id??part.index,type,stockId:placed.stockId,fromRemnant:placed.fromRemnant,rotation:placed.angle*180/Math.PI,x:placed.x,y:placed.y,contours:placed.contours,area:groupArea(part)});
+    let cells=freeByType.get(type)??[];
+    if(!placed.fromRemnant)cells=[...cells,{stockId:placed.stockId,poly:stockPoly}];
+    let active=cells;
+    for(const cutter of placed.occupied){
+      const next=[];
+      for(const cell of active){
+        if(cell.stockId!==placed.stockId){next.push(cell);continue;}
+        next.push(...subtractConvex(cell.poly,cutter).map(poly=>({stockId:cell.stockId,poly})));
+      }
+      active=next;
+    }
+    freeByType.set(type,active);
+  }
+  for(const [type,cells] of freeByType)for(const cell of cells){const a=area(cell.poly);if(a+EPS>=minimumRemnantArea)remnants.push({id:remnants.length+1,stockId:cell.stockId,type,points:cell.poly,area:a});}
+  const stockArea=stocks.length*stockWidth*stockHeight,usedArea=assignments.reduce((s,a)=>s+a.area,0);
+  return {stocks,assignments,remnants,stockArea,usedArea,reusableArea:remnants.reduce((s,r)=>s+r.area,0),scrapArea:Math.max(0,stockArea-usedArea-remnants.reduce((s,r)=>s+r.area,0))};
+}
+function polygonOverlapArea(a,b){
+  // Convex intersection via repeated half-plane clipping.
+  let clipped=normalize(a),clip=normalize(b);
+  for(let i=0;i<clip.length&&clipped.length>=3;i++)clipped=clipHalfPlane(clipped,clip[i],clip[(i+1)%clip.length],true);
+  return clipped.length>=3?area(clipped):0;
+}
