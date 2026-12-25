@@ -62,8 +62,5 @@ test('keeps every contour of a logical part together on one stock',()=>{
  assert.equal(result.stocks.find(s=>s.id===multi.stockId)?.partIds.includes('multi'),true);
 });
 test('does not split a rigid multipolygon across stock sheets',()=>{
- const result=nestConvexPolygonGroups({stockWidth:50,stockHeight:50,parts:[
-  {id:'too-wide-as-group',type:'A',contours:[rect(30,30),rect(30,30).map(p=>({x:p.x+30,y:p.y}))]}
- ]});
  assert.throws(()=>nestConvexPolygonGroups({stockWidth:50,stockHeight:50,parts:[{id:'too-wide-as-group',type:'A',contours:[rect(30,30),rect(30,30).map(p=>({x:p.x+30,y:p.y}))]}]}),/не помещается целиком/);
 });
