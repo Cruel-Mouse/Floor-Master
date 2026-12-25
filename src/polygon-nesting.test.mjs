@@ -64,3 +64,14 @@ test('keeps every contour of a logical part together on one stock',()=>{
 test('does not split a rigid multipolygon across stock sheets',()=>{
  assert.throws(()=>nestConvexPolygonGroups({stockWidth:50,stockHeight:50,parts:[{id:'too-wide-as-group',type:'A',contours:[rect(30,30),rect(30,30).map(p=>({x:p.x+30,y:p.y}))]}]}),/не помещается целиком/);
 });
+
+test('handles adjacent triangulation contours with kerf without treating their shared seam as waste',()=>{
+ const tri1=[{x:0,y:0},{x:40,y:0},{x:40,y:40}];
+ const tri2=[{x:0,y:0},{x:40,y:40},{x:0,y:40}];
+ const result=nestConvexPolygonGroups({stockWidth:100,stockHeight:100,kerf:2,parts:[
+  {id:'square-cut-as-two-triangles',type:'A',contours:[tri1,tri2]}
+ ]});
+ assert.equal(result.assignments.length,1);
+ assert.equal(result.assignments[0].contours.length,2);
+ assert.ok(result.assignments[0].contours.flat().every(p=>p.x>=0&&p.y>=0&&p.x<=100&&p.y<=100));
+});
