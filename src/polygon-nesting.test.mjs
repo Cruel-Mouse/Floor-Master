@@ -65,6 +65,6 @@ test('does not split a rigid multipolygon across stock sheets',()=>{
  const result=nestConvexPolygonGroups({stockWidth:50,stockHeight:50,parts:[
   {id:'too-wide-as-group',type:'A',contours:[rect(30,30),rect(30,30).map(p=>({x:p.x+30,y:p.y}))]}
  ]});
- assert.equal(result.assignments.length,1);
- assert.equal(result.stocks.length,2);
+ assert.equal(result.assignments.length,0);
+ assert.throws(()=>nestConvexPolygonGroups({stockWidth:50,stockHeight:50,parts:[{id:'too-wide-as-group',type:'A',contours:[rect(30,30),rect(30,30).map(p=>({x:p.x+30,y:p.y}))]}]}),/не помещается целиком/);
 });
