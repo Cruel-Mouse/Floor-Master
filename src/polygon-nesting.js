@@ -1,0 +1,126 @@
+/**
+ * Convex polygon nesting engine.
+ *
+ * The free-space representation is a set of non-overlapping convex cells.
+ * Each placed polygon is subtracted from those cells by a half-plane split,
+ * so later parts can use irregular polygonal remnants (not just rectangles).
+ * Inputs are convex simple polygons; callers should decompose concave parts.
+ */
+const EPS = 1e-7;
+const area = p => Math.abs(p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a.x*b.y-b.x*a.y},0))/2;
+const signed = p => p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a.x*b.y-b.x*a.y},0)/2;
+const cross = (a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);
+const clean = p => p.filter((v,i)=>Math.hypot(v.x-p[(i+p.length-1)%p.length].x,v.y-p[(i+p.length-1)%p.length].y)>EPS);
+function clipHalfPlane(poly,a,b,keepInside){
+  const out=[]; if(!poly.length)return out;
+  const orient=signed([a,b,{x:b.x-(b.y-a.y),y:b.y+(b.x-a.x)}])>=0?1:-1;
+  const value=p=>cross(a,b,p)*orient;
+  let prev=poly[poly.length-1],pv=value(prev),pin=keepInside?pv>=-EPS:pv<=EPS;
+  for(const cur of poly){const cv=value(cur),cin=keepInside?cv>=-EPS:cv<=EPS;
+    if(cin!==pin){const t=pv/(pv-cv);out.push({x:prev.x+(cur.x-prev.x)*t,y:prev.y+(cur.y-prev.y)*t});}
+    if(cin)out.push(cur);prev=cur;pv=cv;pin=cin;
+  }
+  return clean(out);
+}
+function normalize(poly){const p=clean(poly);return signed(p)<0?p.reverse():p;}
+function convex(poly){
+  if(poly.length<3||area(poly)<EPS)return false;
+  const p=normalize(poly);let sign=0;
+  for(let i=0;i<p.length;i++){const c=cross(p[i],p[(i+1)%p.length],p[(i+2)%p.length]);if(Math.abs(c)<EPS)continue;const s=Math.sign(c);if(sign&&s!==sign)return false;sign=s;}
+  return !!sign;
+}
+function containsConvex(container,poly){
+  const c=normalize(container),p=normalize(poly);
+  return p.every(v=>c.every((a,i)=>cross(a,c[(i+1)%c.length],v)>=-EPS));
+}
+function offsetConvex(poly,distance){
+  if(distance<=EPS)return normalize(poly);
+  const p=normalize(poly),lines=[];
+  for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<EPS)continue;
+    // For CCW polygons, the outward normal is the right-hand normal.
+    const nx=dy/len,ny=-dx/len;lines.push({a:{x:a.x+nx*distance,y:a.y+ny*distance},dx,dy});
+  }
+  const out=[];
+  for(let i=0;i<lines.length;i++){const prev=lines[(i+lines.length-1)%lines.length],cur=lines[i],den=prev.dx*cur.dy-prev.dy*cur.dx;
+    if(Math.abs(den)<EPS)return [];
+    const qx=cur.a.x-prev.a.x,qy=cur.a.y-prev.a.y,t=(qx*cur.dy-qy*cur.dx)/den;
+    out.push({x:prev.a.x+t*prev.dx,y:prev.a.y+t*prev.dy});
+  }
+  return out.length>=3&&convex(out)?normalize(out):[];
+}
+function subtractConvex(cell,cutter){
+  let remaining=normalize(cell);const outside=[];
+  const cut=normalize(cutter);
+  for(let i=0;i<cut.length&&remaining.length>=3;i++){
+    const a=cut[i],b=cut[(i+1)%cut.length];
+    const part=clipHalfPlane(remaining,a,b,false);
+    if(part.length>=3&&area(part)>EPS)outside.push(normalize(part));
+    remaining=clipHalfPlane(remaining,a,b,true);
+  }
+  return outside;
+}
+function rotate(poly,angle){const c=Math.cos(angle),s=Math.sin(angle);return poly.map(p=>({x:p.x*c-p.y*s,y:p.x*s+p.y*c}));}
+function translate(poly,dx,dy){return poly.map(p=>({x:p.x+dx,y:p.y+dy}));}
+function candidatePlacements(cell,part){
+  const candidates=[],seen=new Set(),c=normalize(cell);
+  for(const angle of [0,Math.PI]){
+    const rotated=rotate(part,angle);
+    for(const a of c)for(const b of rotated){
+      const dx=a.x-b.x,dy=a.y-b.y,key=[angle,Math.round(dx*1e5),Math.round(dy*1e5)].join(':');
+      if(seen.has(key))continue;seen.add(key);
+      const placed=translate(rotated,dx,dy);
+      if(containsConvex(c,placed))candidates.push({angle,x:dx,y:dy,points:placed});
+    }
+  }
+  return candidates;
+}
+/**
+ * Packs convex polygon parts into stock planks and then reuses every convex
+ * polygonal free-space cell. Rotation is restricted to 0/180 degrees to keep
+ * the plank's longitudinal grain/tongue orientation consistent.
+ */
+export function nestConvexPolygons({parts,stockWidth,stockHeight,kerf=0,minimumRemnantArea=0}){
+  if(!Array.isArray(parts)||stockWidth<=0||stockHeight<=0||kerf<0)throw new Error('Некорректные параметры полигонального раскроя');
+  const valid=parts.map((part,index)=>({...part,index,points:normalize(part.points??[])}));
+  for(const p of valid)if(!convex(p.points))throw new Error('Деталь '+(p.id??p.index)+' должна быть выпуклым полигоном');
+  const queue=[...valid].sort((a,b)=>area(b.points)-area(a.points)||String(a.id).localeCompare(String(b.id)));
+  const stocks=[],assignments=[],remnants=[];let stockId=0;
+  const stockPoly=[{x:0,y:0},{x:stockWidth,y:0},{x:stockWidth,y:stockHeight},{x:0,y:stockHeight}];
+  const freeByType=new Map();
+  for(const part of queue){
+    const type=part.type??'A';let placed=null,selectedCell=-1,selectedFree=null;
+    const free=freeByType.get(type)??[];
+    const tryCells=(cells,fromRemnant)=>{
+      for(let ci=0;ci<cells.length;ci++)for(const candidate of candidatePlacements(cells[ci].poly,part.points)){
+        const occupied=offsetConvex(candidate.points,kerf/2);
+        if(!occupied.length||!containsConvex(cells[ci].poly,occupied))continue;
+        const bounds=occupied.reduce((v,p)=>({minX:Math.min(v.minX,p.x),minY:Math.min(v.minY,p.y),maxX:Math.max(v.maxX,p.x),maxY:Math.max(v.maxY,p.y)}),{minX:Infinity,minY:Infinity,maxX:-Infinity,maxY:-Infinity});
+        const score=bounds.minY*1e6+bounds.minX*1e3-area(cells[ci].poly)*1e-6;
+        if(!placed||score<placed.score)placed={...candidate,occupied,score,fromRemnant,stockId:cells[ci].stockId};
+        if(placed&&placed.stockId===cells[ci].stockId)selectedCell=ci;
+      }
+    };
+    tryCells(free,true);
+    if(!placed){
+      const id=++stockId;stocks.push({id,type,width:stockWidth,height:stockHeight,partIds:[]});
+      const cells=[{stockId:id,poly:stockPoly}];tryCells(cells,false);
+      if(!placed)throw new Error('Деталь '+(part.id??part.index)+' не помещается в исходную заготовку');
+      selectedCell=-1;
+    }
+    const stock=stocks.find(s=>s.id===placed.stockId);if(!stock)throw new Error('Потеряна исходная заготовка');
+    stock.partIds.push(part.id??part.index);
+    const assignment={partId:part.id??part.index,type,stockId:placed.stockId,fromRemnant:placed.fromRemnant,rotation:placed.angle*180/Math.PI,x:placed.x,y:placed.y,points:placed.points,area:area(part.points)};
+    assignments.push(assignment);
+    let cells=freeByType.get(type)??[];
+    if(!placed.fromRemnant)cells=[{stockId:placed.stockId,poly:stockPoly}];
+    const next=[];
+    for(const cell of cells){
+      if(cell.stockId!==placed.stockId){next.push(cell);continue;}
+      next.push(...subtractConvex(cell.poly,placed.occupied).map(poly=>({stockId:cell.stockId,poly})));
+    }
+    freeByType.set(type,next);
+  }
+  for(const [type,cells] of freeByType)for(const cell of cells){const a=area(cell.poly);if(a+EPS<minimumRemnantArea)continue;remnants.push({id:remnants.length+1,stockId:cell.stockId,type,points:cell.poly,area:a});}
+  const stockArea=stocks.length*stockWidth*stockHeight,usedArea=assignments.reduce((s,a)=>s+a.area,0);
+  return {stocks,assignments,remnants,stockArea,usedArea,reusableArea:remnants.reduce((s,r)=>s+r.area,0),scrapArea:Math.max(0,stockArea-usedArea-remnants.reduce((s,r)=>s+r.area,0))};
+}
