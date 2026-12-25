@@ -86,6 +86,7 @@ export function nestConvexPolygons({parts,stockWidth,stockHeight,kerf=0,minimumR
   const queue=[...valid].sort((a,b)=>area(b.points)-area(a.points)||String(a.id).localeCompare(String(b.id)));
   const stocks=[],assignments=[],remnants=[];let stockId=0;
   const stockPoly=[{x:0,y:0},{x:stockWidth,y:0},{x:stockWidth,y:stockHeight},{x:0,y:stockHeight}];
+  const safeStockPoly=kerf>0?offsetConvex(stockPoly,-kerf/2):stockPoly;
   const freeByType=new Map();
   for(const part of queue){
     const type=part.type??'A';let placed=null,selectedCell=-1,selectedFree=null;
@@ -103,7 +104,7 @@ export function nestConvexPolygons({parts,stockWidth,stockHeight,kerf=0,minimumR
     tryCells(free,true);
     if(!placed){
       const id=++stockId;stocks.push({id,type,width:stockWidth,height:stockHeight,partIds:[]});
-      const cells=[{stockId:id,poly:stockPoly}];tryCells(cells,false);
+      const cells=[{stockId:id,poly:safeStockPoly}];tryCells(cells,false);
       if(!placed)throw new Error('Деталь '+(part.id??part.index)+' не помещается в исходную заготовку');
       selectedCell=-1;
     }
@@ -112,7 +113,7 @@ export function nestConvexPolygons({parts,stockWidth,stockHeight,kerf=0,minimumR
     const assignment={partId:part.id??part.index,type,stockId:placed.stockId,fromRemnant:placed.fromRemnant,rotation:placed.angle*180/Math.PI,x:placed.x,y:placed.y,points:placed.points,area:area(part.points)};
     assignments.push(assignment);
     let cells=freeByType.get(type)??[];
-    if(!placed.fromRemnant)cells=[...cells,{stockId:placed.stockId,poly:stockPoly}];
+    if(!placed.fromRemnant)cells=[...cells,{stockId:placed.stockId,poly:safeStockPoly}];
     const next=[];
     for(const cell of cells){
       if(cell.stockId!==placed.stockId){next.push(cell);continue;}
