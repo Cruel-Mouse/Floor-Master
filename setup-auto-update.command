@@ -31,7 +31,12 @@ if [ -n "$(git -C "$PROJECT_DIR" status --porcelain --untracked-files=no)" ]; th
   echo "Skipped: tracked local changes detected; refusing to overwrite local work."
   exit 0
 fi
-git -C "$PROJECT_DIR" pull --ff-only origin main || echo "Update failed; will retry on next run."
+BRANCH="$(git -C "$PROJECT_DIR" symbolic-ref --quiet --short HEAD || true)"
+if [ -z "$BRANCH" ]; then echo "Skipped: detached HEAD; refusing to guess the update branch."; exit 0; fi
+UPSTREAM="$(git -C "$PROJECT_DIR" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)"
+if [ -z "$UPSTREAM" ]; then echo "Skipped: branch $BRANCH has no configured upstream."; exit 0; fi
+echo "Updating branch $BRANCH from $UPSTREAM"
+git -C "$PROJECT_DIR" pull --ff-only || echo "Update failed; will retry on next run."
 SCRIPT
 } > "$UPDATER"
 chmod 700 "$UPDATER"
