@@ -335,3 +335,12 @@
 .shell.dark .optimizer-results>b,.shell.dark .optimizer-candidate strong{color:#80c8b0}
 .shell.dark .optimizer-results>small,.shell.dark .optimizer-candidate span{color:#b4c3c0}
 .shell.dark .optimizer-candidate{background:#20332f;border-color:#3a514a}
+
+
+/* Staged installation workflow */
+.install-stage-list{display:grid;gap:10px;margin:12px 0}
+.install-stage{border:1px solid var(--line,#d9e0e5);border-radius:10px;padding:10px;background:var(--panel,#fff)}
+.install-stage.current{border-color:#3986c8;box-shadow:0 0 0 1px #3986c833}
+.install-stage-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.install-stage-meta{font-size:11px;color:var(--muted,#687782);margin:6px 0}
+.install-starter-triangle{filter:drop-shadow(0 0 2px #c0781670)}
